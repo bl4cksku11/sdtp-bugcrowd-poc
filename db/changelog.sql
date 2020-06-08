@@ -18,7 +18,7 @@ CREATE INDEX on file(entry_time);
 
 CREATE TABLE user (
   uid      serial primary key not null,
-  username text unique not null,
+  username text unique not null
 );
 
 CREATE TABLE subscription (
