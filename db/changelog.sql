@@ -16,9 +16,12 @@ CREATE TABLE file (
 CREATE INDEX on file(filename);
 CREATE INDEX on file(entry_time);
 
+CREATE TYPE role AS ENUM ('admin');
+
 CREATE TABLE account (
-  uid      serial primary key not null,
-  username text unique not null
+  uid        serial primary key not null,
+  username   text unique not null,
+  permission role
 );
 
 CREATE TABLE subscription (
