@@ -7,8 +7,8 @@ Test Schema:
     - postgres:12
   image: liquibase/liquibase
   variables:
-    POSTGRES_PASSWORD: ""
+    POSTGRES_PASSWORD: test
   script:
-    - /liquibase/liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --changeLogFile=db/changelog.sql validate
-    - /liquibase/liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --changeLogFile=db/changelog.sql migrate
-    - /liquibase/liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --changeLogFile=db/changelog.sql status
+    - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql validate
+    - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql migrate
+    - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql status
