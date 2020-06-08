@@ -35,6 +35,6 @@ class subfiles {
 
 
 file <|-- subfiles : fileid
-subscriber <|-- subfiles: uid
-subscriber <|-- subscription: uid
+account <|-- subfiles: uid
+account <|-- subscription: uid
 ```
