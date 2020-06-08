@@ -16,19 +16,19 @@ CREATE TABLE file (
 CREATE INDEX on file(filename);
 CREATE INDEX on file(entry_time);
 
-CREATE TABLE user (
+CREATE TABLE account (
   uid      serial primary key not null,
   username text unique not null
 );
 
 CREATE TABLE subscription (
-  uid  int references user on delete cascade,
+  uid  int references account on delete cascade,
   tags text[],
   primary key(uid, tags)
 );
 
 CREATE TABLE subfiles (
-  uid int references user on delete cascade,
+  uid int references account on delete cascade,
   fid bigint references file on delete cascade,
   primary key (uid, fid)
 );
