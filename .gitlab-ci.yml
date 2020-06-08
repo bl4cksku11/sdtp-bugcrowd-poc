@@ -1,0 +1,14 @@
+stages:
+  - test
+
+Test Schema:
+  stage: test
+  services:
+    - postgres:12
+  image: liquibase
+  variables:
+    POSTGRES_PASSWORD: ""
+  script:
+    - liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --context prod,test --username postgres --changeLogFile=db/changelog.sql validate
+    - liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --context prod,test --username postgres --changeLogFile=db/changelog.sql migrate
+    - liquibase --logLevel=debug --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --context prod,test --username postgres --changeLogFile=db/changelog.sql status
