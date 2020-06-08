@@ -12,3 +12,5 @@ Test Schema:
     - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql validate
     - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql migrate
     - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql status
+  rules:
+    - if: '$CI_COMMIT_REF_NAME != "master"'
