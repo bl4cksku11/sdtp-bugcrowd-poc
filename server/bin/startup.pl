@@ -44,6 +44,9 @@ get '/files' => sub ($c) {
   push(@{$baseArgs}, $startFileId, $maxFiles)
 
   eval {
-    my $fileList = $db->query($baseQuery, $baseArgs)
-  }
+    my $fileList = $db->query($baseQuery, $baseArgs)->hash;
+    return $c->render(json => $fileList);
+  };
+
+  return $c->render(text => '', status => 404);
 }
