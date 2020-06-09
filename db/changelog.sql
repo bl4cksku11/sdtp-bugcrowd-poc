@@ -38,8 +38,8 @@ CREATE TABLE subfiles (
 
 --changeset sdtp:0002 context:test
 
-INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file1', 'https://some/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', '{"KEY=file1"}');
-INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file2', 'https://other/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', '{"KEY=file2"}');
+INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file1', 'https://some/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0, '{"KEY=file1"}');
+INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file2', 'https://other/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0, '{"KEY=file2"}');
 
 INSERT INTO account (username, permission) VALUES ('admin',      'admin');
 INSERT INTO account (username, permission) VALUES ('provider',   'provider');
