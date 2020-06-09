@@ -1,7 +1,7 @@
 stages:
   - test
 
-Test Schema:
+Test Schema Postgres:
   stage: test
   services:
     - postgres:12
@@ -13,4 +13,14 @@ Test Schema:
     - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql migrate
     - /liquibase/liquibase --logLevel=info --driver org.postgresql.Driver --url="jdbc:postgresql://postgres/postgres" --contexts prod,test --username postgres --password test --changeLogFile=db/changelog.sql status
   rules:
-    - if: '$CI_COMMIT_REF_NAME != "master"'
+    - if: '$CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH'
+
+Test Schema SQLite:
+  stage: test
+  image: liquibase/liquibase
+  script:
+    - /liquibase/liquibase --logLevel=info --driver org.sqlite.JDBC --url="jdbc:sqlite:db.sqlite" --contexts prod,test --changeLogFile=db/changelog.sql validate
+    - /liquibase/liquibase --logLevel=info --driver org.sqlite.JDBC --url="jdbc:sqlite:db.sqlite" --contexts prod,test --changeLogFile=db/changelog.sql migrate
+    - /liquibase/liquibase --logLevel=info --driver org.sqlite.JDBC --url="jdbc:sqlite:db.sqlite" --contexts prod,test --changeLogFile=db/changelog.sql status
+  rules:
+    - if: '$CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH'
