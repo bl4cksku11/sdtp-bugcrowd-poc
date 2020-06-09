@@ -45,7 +45,7 @@ INSERT INTO account (username, permission) VALUES ('admin',      'admin');
 INSERT INTO account (username, permission) VALUES ('provider',   'provider');
 INSERT INTO account (username, permission) VALUES ('subscriber', 'subscriber');
 
-INSERT INTO subscription (uid, tags) VALUES (1, '');
+INSERT INTO subscription (uid, tags) VALUES (1, '{}');
 INSERT INTO subscription (uid, tags) VALUES (2, '{"KEY=file1"}');
 INSERT INTO subscription (uid, tags) VALUES (3, '{"KEY=file2"}');
 
