@@ -13,6 +13,10 @@ under sub ($c) {
 
 under '/sdtp/v1';
 
+get '/' => sub ($c) {
+  return $c->render(text => '{ "status": "running" }');
+}
+
 get '/files' => sub ($c) {
   if(!defined($c->stash('username'))) {
     return $c->rendered(403);
