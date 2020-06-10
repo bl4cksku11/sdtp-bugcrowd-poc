@@ -13,8 +13,8 @@ CREATE TABLE file (
   entry_time timestamp default current_timestamp
 );
 
-CREATE INDEX on file(filename);
-CREATE INDEX on file(entry_time);
+CREATE INDEX file_filename_idx   on file(filename);
+CREATE INDEX file_entry_time_idx on file(entry_time);
 
 CREATE TYPE role AS ENUM ('admin', 'provider', 'subscriber');
 
