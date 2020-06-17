@@ -1,12 +1,12 @@
 databaseChangeLog:
   - property:
-    dbms:  sqlite
-    name:  serial.type
-    value:  integer
+      dbms:  sqlite
+      name:  serial.type
+      value:  integer
   - property:
-     dbms:  postgresql
-     name:  serial.type
-     value:  bigint
+      dbms:  postgresql
+      name:  serial.type
+      value:  bigint
   - changeSet:
       id: 1
       author: sdtp
