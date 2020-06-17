@@ -51,11 +51,13 @@ databaseChangeLog:
                     nullable: false
         - createIndex:
             tableName: file
+            indexName: idx_file_filename
             columns:
               - column:
                   name: filename
         - createIndex:
             tableName: file
+            indexName: idx_file_entry_time
             columns:
               - column:
                   name: entry_time
@@ -77,7 +79,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: uid
-                  type: bigint
+                  type: ${serial.type}
                   autoIncrement: true
                   constraints:
                     primaryKey: true
@@ -114,6 +116,7 @@ databaseChangeLog:
                     primaryKey: true
         - createIndex:
             tableName: subscription
+            indexName: idx_subscription_tag
             columns:
               - column:
                   name: tag
