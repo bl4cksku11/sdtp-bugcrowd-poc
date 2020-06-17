@@ -1,0 +1,138 @@
+databaseChangeLog:
+  - property:
+    dbms:  sqlite
+    name:  serial.type
+    value:  integer
+  - property:
+     dbms:  postgresql
+     name:  serial.type
+     value:  bigint
+  - changeSet:
+      id: 1
+      author: sdtp
+      changes:
+        - createTable:
+            tableName: file
+            columns:
+              - column:
+                  name: fid
+                  type: ${serial.type}
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: filename
+                  type: varchar(256)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: location
+                  type: varchar(2048)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: checksum
+                  type: varchar(256)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: filesize
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: extra
+                  type: blob
+              - column:
+                  name: entry_time
+                  type: datetime
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: file
+            columns:
+              - column:
+                  name: filename
+        - createIndex:
+            tableName: file
+            columns:
+              - column:
+                  name: entry_time
+        - createTable:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: tag
+                  type: varchar(128)
+                  constraints:
+                    primaryKey: true
+        - createTable:
+            tableName: account
+            columns:
+              - column:
+                  name: uid
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: username
+                  type: varchar(256)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: role
+                  type: varchar(64)
+                  constraints:
+                    checkConstraint: check (role in ('admin', 'provider', 'subscriber'))
+        - createTable:
+            tableName: subscription
+            columns:
+              - column:
+                  name: sid
+                  type: blob
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: uid
+                  type: bigint
+                  constraints:
+                    foreignKeyName: fk_sub_acct
+                    references: account(uid)
+                    deleteCascade: true
+              - column:
+                  name: tag
+                  type: varchar(128)
+                  constraints:
+                    primaryKey: true
+        - createIndex:
+            tableName: subscription
+            columns:
+              - column:
+                  name: tag
+        - createTable:
+            tableName: subfiles
+            columns:
+              - column:
+                  name: uid
+                  type: bigint
+                  constraints:
+                    foreignKeyName: fk_subfile_acct
+                    references: account(uid)
+                    deleteCascade: true
+                    primaryKey: true
+              - column:
+                  name: fid
+                  type: bigint
+                  constraints:
+                    foreignKeyName: fk_subfile_file
+                    references: file(fid)
+                    deleteCascade: true
+                    primaryKey: true
