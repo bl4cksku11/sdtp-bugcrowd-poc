@@ -42,7 +42,7 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: extra
-                  type: blob
+                  type: clob
               - column:
                   name: entry_time
                   type: datetime
@@ -99,7 +99,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: sid
-                  type: blob
+                  type: uuid
                   constraints:
                     primaryKey: true
               - column:
@@ -139,3 +139,151 @@ databaseChangeLog:
                     references: file(fid)
                     deleteCascade: true
                     primaryKey: true
+  - changeSet:
+      id: 2
+      author: sdtp
+      changes:
+        - insert:
+            tableName: file
+            columns:
+              - column:
+                  name: fid
+                  value: 1
+              - column:
+                  name: filename
+                  value: file1
+              - column:
+                  name: location
+                  value: https://some/site
+              - column:
+                  name: checksum
+                  value: md5:d41d8cd98f00b204e9800998ecf8427e
+              - column:
+                  name: filesize
+                  value: 0
+        - insert:
+            tableName: file
+            columns:
+              - column:
+                  name: fid
+                  value: 2
+              - column:
+                  name: filename
+                  value: file2
+              - column:
+                  name: location
+                  value: https://other/site
+              - column:
+                  name: checksum
+                  value: md5:d41d8cd98f00b204e9800998ecf8427e
+              - column:
+                  name: filesize
+                  value: 0
+        - insert:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  value: 1
+              - column:
+                  name: tag
+                  value: ESDT=MOD04
+        - insert:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  value: 1
+              - column:
+                  name: tag
+                  value: Collection=5
+        - insert:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  value: 1
+              - column:
+                  name: tag
+                  value: Type=Browse
+        - insert:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  value: 2
+              - column:
+                  name: tag
+                  value: ESDT=MOD04
+        - insert:
+            tableName: filetags
+            columns:
+              - column:
+                  name: fid
+                  value: 2
+              - column:
+                  name: tag
+                  value: Collection=6
+        - insert:
+            tableName: account
+            columns:
+              - column:
+                  name: username
+                  value: admin
+              - column:
+                  name: role
+                  value: admin
+        - insert:
+            tableName: account
+            columns:
+              - column:
+                  name: username
+                  value: provider
+              - column:
+                  name: role
+                  value: provider
+        - insert:
+            tableName: account
+            columns:
+              - column:
+                  name: username
+                  value: subscriber
+              - column:
+                  name: role
+                  value: subscriber
+        - insert:
+            tableName: subscription
+            columns:
+              - column:
+                  name: sid
+                  value: 87462a7e-0474-4dfe-b31c-d0596670e0d3
+              - column:
+                  name: uid
+                  value: 1
+              - column:
+                  name: tag
+                  value: ""
+        - insert:
+            tableName: subscription
+            columns:
+              - column:
+                  name: sid
+                  value: f561d3bd-b48b-4b24-bb1c-7eea0218dc67
+              - column:
+                  name: uid
+                  value: 2
+              - column:
+                  name: tag
+                  value: Collection=6
+        - insert:
+            tableName: subscription
+            columns:
+              - column:
+                  name: sid
+                  value: 5123301a-9d02-4daa-bb4a-2f678c3053ff
+              - column:
+                  name: uid
+                  value: 3
+              - column:
+                  name: tag
+                  value: ESDT=MOD04
