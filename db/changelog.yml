@@ -68,6 +68,9 @@ databaseChangeLog:
                   name: fid
                   type: bigint
                   constraints:
+                    foreignKeyName: fk_filetags_file
+                    references: file(fid)
+                    deleteCascade: true
                     primaryKey: true
               - column:
                   name: tag
