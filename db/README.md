@@ -34,7 +34,7 @@ class subscription {
 }
 
 class subfiles {
-    *uid bigintint
+    *uid bigint
     *fid bigint
 }
 
