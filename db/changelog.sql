@@ -13,15 +13,13 @@ CREATE TABLE file (
   entry_time timestamp default current_timestamp
 );
 
-CREATE INDEX on file(filename);
-CREATE INDEX on file(entry_time);
-
-CREATE TYPE role AS ENUM ('admin', 'provider', 'subscriber');
+CREATE INDEX file_filename_idx   on file(filename);
+CREATE INDEX file_entry_time_idx on file(entry_time);
 
 CREATE TABLE account (
-  uid        serial primary key not null,
-  username   text unique not null,
-  permission role
+  uid      serial primary key not null,
+  username text unique not null,
+  role     text check (role in ('admin', 'provider', 'subscriber'))
 );
 
 CREATE TABLE subscription (
@@ -41,9 +39,9 @@ CREATE TABLE subfiles (
 INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file1', 'https://some/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0, '{"KEY=file1"}');
 INSERT INTO file (filename, location, checksum, filesize, tags) VALUES ('file2', 'https://other/site', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0, '{"KEY=file2"}');
 
-INSERT INTO account (username, permission) VALUES ('admin',      'admin');
-INSERT INTO account (username, permission) VALUES ('provider',   'provider');
-INSERT INTO account (username, permission) VALUES ('subscriber', 'subscriber');
+INSERT INTO account (username, role) VALUES ('admin',      'admin');
+INSERT INTO account (username, role) VALUES ('provider',   'provider');
+INSERT INTO account (username, role) VALUES ('subscriber', 'subscriber');
 
 INSERT INTO subscription (uid, tags) VALUES (1, '{}');
 INSERT INTO subscription (uid, tags) VALUES (2, '{"KEY=file1"}');
