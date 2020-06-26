@@ -17,6 +17,6 @@ $t->get_ok('/sdtp/v1/')
 # Make sure unauthenticated access is denied
 #
 $t->get_ok('/sdtp/v1/files')
-  ->status_is(403)
+  ->status_is(403);
 
 done_testing();
