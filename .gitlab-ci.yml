@@ -40,6 +40,6 @@ Basic Tests:
   stage: test server
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   script:
-    - prove -l -v test/basic.t
+    - prove -l -v server/test/basic.t
   needs:
     - SQLite
