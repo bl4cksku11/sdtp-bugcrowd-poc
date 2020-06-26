@@ -1,0 +1,138 @@
+databaseChangeLog:
+  - property:
+      dbms:  sqlite
+      name:  serial.type
+      value:  integer
+  - property:
+      dbms:  postgresql
+      name:  serial.type
+      value:  bigint
+  - changeSet:
+      id: 1
+      author: sdtp
+      changes:
+        - createTable:
+            tableName: file
+            columns:
+              - { column: { name: fid,        type: "${serial.type}", autoIncrement: true,             constraints: { primaryKey: true } } }
+              - { column: { name: filename,   type: varchar(256),                                      constraints: { nullable: false } } }
+              - { column: { name: location,   type: varchar(2048),                                     constraints: { nullable: false } } }
+              - { column: { name: checksum,   type: varchar(256),                                      constraints: { nullable: false } } }
+              - { column: { name: filesize,   type: bigint,                                            constraints: { nullable: false } } }
+              - { column: { name: extra,      type: clob } }
+              - { column: { name: entry_time, type: datetime, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } } }
+        - createIndex:
+            tableName: file
+            indexName: idx_file_filename
+            columns:
+              - { column: { name: filename } }
+        - createIndex:
+            tableName: file
+            indexName: idx_file_entry_time
+            columns:
+              - { column: { name: entry_time } }
+        - createTable:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, type: bigint,       constraints: { foreignKeyName: fk_filetags_file, references: file(fid), deleteCascade: true, primaryKey: true } } }
+              - { column: { name: tag, type: varchar(128), constraints: { primaryKey: true } } }
+        - createTable:
+            tableName: account
+            columns:
+              - { column: { name: uid,      type: "${serial.type}", autoIncrement: true, constraints: { primaryKey: true } } }
+              - { column: { name: username, type: varchar(256),                          constraints: { nullable: false, unique: true } } }
+              - { column: { name: role,      type: varchar(64),                          constraints: { checkConstraint: "check (role in ('admin', 'provider', 'subscriber'))" } } }
+        - createTable:
+            tableName: subscription
+            columns:
+              - { column: { name: sid, type: uuid,         constraints: { primaryKey: true } } }
+              - { column: { name: uid, type: bigint,       constraints: { foreignKeyName: fk_sub_acct, references: account(uid), deleteCascade: true } } }
+              - { column: { name: tag, type: varchar(128), constraints: { primaryKey: true } } }
+        - createIndex:
+            tableName: subscription
+            indexName: idx_subscription_tag
+            columns:
+              - { column: { name: tag } }
+        - createTable:
+            tableName: subfiles
+            columns:
+              - { column: { name: uid, type: bigint, constraints: { foreignKeyName: fk_subfile_acct, references: account(uid), deleteCascade: true, primaryKey: true } } }
+              - { column: { name: fid, type: bigint, constraints: { foreignKeyName: fk_subfile_file, references: file(fid),    deleteCascade: true, primaryKey: true } } }
+  - changeSet:
+      id: 2
+      author: sdtp
+      changes:
+        - insert:
+            tableName: file
+            columns:
+              - { column: { name: fid,      value: 1 } }
+              - { column: { name: filename, value: file1 } }
+              - { column: { name: location, value: https://some/site } }
+              - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
+              - { column: { name: filesize, value: 0 } }
+        - insert:
+            tableName: file
+            columns:
+              - { column: { name: fid,      value: 2 } }
+              - { column: { name: filename, value: file2 } }
+              - { column: { name: location, value: https://other/site } }
+              - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
+              - { column: { name: filesize, value: 0 } }
+        - insert:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, value: 1 } }
+              - { column: { name: tag, value: ESDT=MOD04 } }
+        - insert:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, value: 1 } }
+              - { column: { name: tag, value: Collection=5 } }
+        - insert:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, value: 1 } }
+              - { column: { name: tag, value: Type=Browse } }
+        - insert:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, value: 2 } }
+              - { column: { name: tag, value: ESDT=MOD04 } }
+        - insert:
+            tableName: filetags
+            columns:
+              - { column: { name: fid, value: 2 } }
+              - { column: { name: tag, value: Collection=6 } }
+        - insert:
+            tableName: account
+            columns:
+              - { column: { name: username, value: admin } }
+              - { column: { name: role,     value: admin } }
+        - insert:
+            tableName: account
+            columns:
+              - { column: { name: username, value: provider } }
+              - { column: { name: role,     value: provider } }
+        - insert:
+            tableName: account
+            columns:
+              - { column: { name: username, value: subscriber } }
+              - { column: { name: role,     value: subscriber } }
+        - insert:
+            tableName: subscription
+            columns:
+              - { column: { name: sid, value: 87462a7e-0474-4dfe-b31c-d0596670e0d3 } }
+              - { column: { name: uid, value: 1 } }
+              - { column: { name: tag, value: "" } }
+        - insert:
+            tableName: subscription
+            columns:
+              - { column: { name: sid, value: f561d3bd-b48b-4b24-bb1c-7eea0218dc67 } }
+              - { column: { name: uid, value: 2 } }
+              - { column: { name: tag, value: Collection=6 } }
+        - insert:
+            tableName: subscription
+            columns:
+              - { column: { name: sid, value: 5123301a-9d02-4daa-bb4a-2f678c3053ff } }
+              - { column: { name: uid, value: 3 } }
+              - { column: { name: tag, value: ESDT=MOD04 } }

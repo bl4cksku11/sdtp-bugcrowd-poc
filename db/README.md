@@ -7,34 +7,40 @@ classDiagram
 
 
 class file {
-    *fileid bigserial
+    *fid bigserial
     filename text
     location text
     checksum text
     filesize bigint
-    tags text[]
-    extra jsonb
+    extra clob
     entry_time timestamp default current_timestamp
 }
 
+class filetags {
+  *fid bigint
+  *tag varchar(128)
+}
+
 class account {
-    *uid serial
-    username text unique
-    permission text in ('admin')
+    *uid bigserial
+    username varchar(256) unique not null
+    role varchar(64) in ('admin', 'provider', 'subscriber')
 }
 
 class subscription {
-    *uid int
-    *tags text[]
+    *sid blob
+    *tag varchar(128)
+    uid bigint
 }
 
 class subfiles {
-    uid int
-    fileid bigint
+    *uid bigint
+    *fid bigint
 }
 
 
-file <|-- subfiles : fileid
+file <|-- subfiles : fid
+file <|-- filetags : fid
 account <|-- subfiles: uid
 account <|-- subscription: uid
 ```
