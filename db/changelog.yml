@@ -139,8 +139,25 @@ databaseChangeLog:
         - insert:
             tableName: subfiles
             columns:
-              - { column: { uid: 1, fid: 1 } }
-              - { column: { uid: 1, fid: 2 } }
-              - { column: { uid: 2, fid: 2 } }
-              - { column: { uid: 3, fid: 1 } }
-              - { column: { uid: 3, fid: 2 } }
+              - { column: { name: uid, value: 1 } }
+              - { column: { name: fid, value: 1 } }
+        - insert:
+            tableName: subfiles
+            columns:
+              - { column: { name: uid, value: 1 } }
+              - { column: { name: fid, value: 2 } }
+        - insert:
+            tableName: subfiles
+            columns:
+              - { column: { name: uid, value: 2 } }
+              - { column: { name: fid, value: 2 } }
+        - insert:
+            tableName: subfiles
+            columns:
+              - { column: { name: uid, value: 3 } }
+              - { column: { name: fid, value: 1 } }
+        - insert:
+            tableName: subfiles
+            columns:
+              - { column: { name: uid, value: 3 } }
+              - { column: { name: fid, value: 2 } }
