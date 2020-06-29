@@ -2,10 +2,15 @@
 
 use Mojolicious::Lite -signatures;
 use Mojo::Pg;
+use Mojo::SQLite;
 
 plugin 'Config' => { file => '../conf/sdtp.conf' };
 
-helper pg => sub { state $pg = Mojo::Pg->new('postgresql://?service=sdtp') };
+if(app->config('database') eq 'sqlite') {
+  helper pg => sub ($c) { state $pg = Mojo::SQLite('db.sqlite') };
+}elsif(app->config('database') eq 'postgres') {
+  helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://?service=sdtp') };
+};
 
 under sub ($c) {
   $c->stash(username => $c->req->header('Cert-UID'));
