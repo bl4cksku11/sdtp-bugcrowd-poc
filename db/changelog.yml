@@ -136,3 +136,11 @@ databaseChangeLog:
               - { column: { name: sid, value: 5123301a-9d02-4daa-bb4a-2f678c3053ff } }
               - { column: { name: uid, value: 3 } }
               - { column: { name: tag, value: ESDT=MOD04 } }
+        - insert:
+            tableName: subfiles
+            columns:
+              - { column: { uid: 1, fid: 1 } }
+              - { column: { uid: 1, fid: 2 } }
+              - { column: { uid: 2, fid: 2 } }
+              - { column: { uid: 3, fid: 1 } }
+              - { column: { uid: 3, fid: 2 } }
