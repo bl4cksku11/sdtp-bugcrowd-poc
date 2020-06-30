@@ -6,17 +6,20 @@ use Mojo::SQLite;
 
 plugin 'Config' => { file => '../conf/sdtp.conf' };
 
+helper logInfo => sub ($c, $message) { $c->app->log->info('[' . $c->stash('requestID') . '] ' . $message) };
+
 if(app->config('database') eq 'sqlite') {
-  helper pg => sub ($c) { state $pg = Mojo::SQLite('db.sqlite') };
+  helper pg => sub ($c) { state $pg = Mojo::SQLite->new('db.sqlite') };
 }elsif(app->config('database') eq 'postgres') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://?service=sdtp') };
 };
 
-under sub ($c) {
-  $c->stash(username => $c->req->header('Cert-UID'));
+under '/sdtp/v1' => sub ($c) {
+  $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
+  $c->stash(username => $c->req->headers->header('Cert-UID'));
+  $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
+  $c->logInfo('User Authentication set to ' . $c->stash('username'));
 };
-
-under '/sdtp/v1';
 
 get '/' => sub ($c) {
   return $c->render(json => { status => 'running' });
@@ -49,15 +52,17 @@ get '/files' => sub ($c) {
   #}
 
   # Limit to max files and start at file ID
-  $baseQuery .= ' and fid > ? order by fid limit ?';
+  $baseQuery .= ' and file.fid > ? order by file.fid limit ?';
   push(@{$baseArgs}, $startFileID, $maxFiles);
 
   eval {
-    my $fileList = $db->query($baseQuery, $baseArgs)->hash;
+    my $fileList = $db->query($baseQuery, @$baseArgs)->hashes;
     return $c->render(json => $fileList);
   };
-
-  return $c->render(text => '', status => 404);
+  if($@) {
+    $c->logInfo('Error performing DB Query: ' . $@);
+    return $c->render(text => '', status => 404);
+  }
 };
 
 app->start
