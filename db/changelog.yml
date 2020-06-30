@@ -14,13 +14,13 @@ databaseChangeLog:
         - createTable:
             tableName: file
             columns:
-              - { column: { name: fid,        type: "${serial.type}", autoIncrement: true,             constraints: { primaryKey: true } } }
-              - { column: { name: filename,   type: varchar(256),                                      constraints: { nullable: false } } }
-              - { column: { name: location,   type: varchar(2048),                                     constraints: { nullable: false } } }
-              - { column: { name: checksum,   type: varchar(256),                                      constraints: { nullable: false } } }
-              - { column: { name: filesize,   type: bigint,                                            constraints: { nullable: false } } }
-              - { column: { name: extra,      type: clob } }
-              - { column: { name: entry_time, type: datetime, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } } }
+              - { column: { name: fid,      type: "${serial.type}", autoIncrement: true, constraints: { primaryKey: true } } }
+              - { column: { name: filename, type: varchar(256),                          constraints: { nullable: false } } }
+              - { column: { name: location, type: varchar(2048),                         constraints: { nullable: false } } }
+              - { column: { name: checksum, type: varchar(256),                          constraints: { nullable: false } } }
+              - { column: { name: filesize, type: bigint,                                constraints: { nullable: false } } }
+              - { column: { name: extra,    type: clob } }
+              - { column: { name: expires,  type: bigint,                                constraints: { nullable: false } } }
         - createIndex:
             tableName: file
             indexName: idx_file_filename
@@ -28,9 +28,9 @@ databaseChangeLog:
               - { column: { name: filename } }
         - createIndex:
             tableName: file
-            indexName: idx_file_entry_time
+            indexName: idx_file_expires
             columns:
-              - { column: { name: entry_time } }
+              - { column: { name: expires } }
         - createTable:
             tableName: filetags
             columns:
@@ -70,6 +70,7 @@ databaseChangeLog:
               - { column: { name: location, value: https://some/site } }
               - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
               - { column: { name: filesize, value: 0 } }
+              - { column: { name: entry_time, value: 0 } }
         - insert:
             tableName: file
             columns:
@@ -78,6 +79,7 @@ databaseChangeLog:
               - { column: { name: location, value: https://other/site } }
               - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
               - { column: { name: filesize, value: 0 } }
+              - { column: { name: entry_time, value: 1 } }
         - insert:
             tableName: filetags
             columns:
