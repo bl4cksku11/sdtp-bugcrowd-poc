@@ -70,7 +70,7 @@ databaseChangeLog:
               - { column: { name: location, value: https://some/site } }
               - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
               - { column: { name: filesize, value: 0 } }
-              - { column: { name: entry_time, value: 0 } }
+              - { column: { name: expires,  value: 15780000 } }
         - insert:
             tableName: file
             columns:
@@ -79,7 +79,7 @@ databaseChangeLog:
               - { column: { name: location, value: https://other/site } }
               - { column: { name: checksum, value: md5:d41d8cd98f00b204e9800998ecf8427e } }
               - { column: { name: filesize, value: 0 } }
-              - { column: { name: entry_time, value: 1 } }
+              - { column: { name: expires,  value: 15780001 } }
         - insert:
             tableName: filetags
             columns:
