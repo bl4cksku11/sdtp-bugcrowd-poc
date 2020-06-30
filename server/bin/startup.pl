@@ -6,7 +6,27 @@ use Mojo::SQLite;
 
 plugin 'Config' => { file => '../conf/sdtp.conf' };
 
-helper logInfo => sub ($c, $message) { $c->app->log->info('[' . $c->stash('requestID') . '] ' . $message) };
+helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
+helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
+helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
+
+helper fileTags => sub($c, $file) {
+  $c->logDebug('Obtaining tags for ' . $file->{fileid});
+
+  my $db = $c->pg->db;
+  eval {
+    my $results = $db->query('select tag from filetags where fid = ?', $file->{fileid});
+    while(my $next = $results->hash){
+      if($next->{tag} =~ /^(.+)=(.+)$/){
+        $file->{tags}->{$1} = $2;
+      }
+    }
+   $c->logDebug('File ' . $file->{fileid} . ' has ' . scalar(%{$file->{tags}}) . ' tags');
+  };
+  if($@) {
+    $c->logError('Failed to get tags for ' . $file->{fileid} . ': ' . $@);
+  }
+};
 
 if(app->config('database') eq 'sqlite') {
   helper pg => sub ($c) { state $pg = Mojo::SQLite->new('db.sqlite') };
@@ -56,11 +76,17 @@ get '/files' => sub ($c) {
   push(@{$baseArgs}, $startFileID, $maxFiles);
 
   eval {
-    my $fileList = $db->query($baseQuery, @$baseArgs)->hashes;
+    my $results = $db->query($baseQuery, @$baseArgs);
+    my $fileList = [];
+    while(my $next = $results->hash) {
+      $c->fileTags($next);
+      push(@{$fileList}, $next);
+    }
+    $c->logInfo('Returning ' . scalar(@{$fileList}) . ' results');
     return $c->render(json => $fileList);
   };
   if($@) {
-    $c->logInfo('Error performing DB Query: ' . $@);
+    $c->logError('Error performing DB Query: ' . $@);
     return $c->render(text => '', status => 404);
   }
 };

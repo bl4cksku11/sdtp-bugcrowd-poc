@@ -20,7 +20,12 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin'})
         "extra"    => undef,
         "fileid"   => 1,
         "name"     => "file1",
-        "size"     => 0
+        "size"     => 0,
+        "tags"     => {
+          "Collection" => 5,
+          "ESDT"       => "MOD04",
+          "Type"       => "Browse"
+        }
       },
       {
         "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
@@ -28,7 +33,11 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin'})
         "extra"    => undef,
         "fileid"   => 2,
         "name"     => "file2",
-        "size"     => 0
+        "size"     => 0,
+        "tags"     => {
+          "Collection" => 6,
+          "ESDT"       => "MOD04"
+        }
       }
     ]
   );
@@ -47,7 +56,12 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin' } => form => { maxfiles =
         "extra"    => undef,
         "fileid"   => 1,
         "name"     => "file1",
-        "size"     => 0
+        "size"     => 0,
+        "tags"     => {
+          "Collection" => 5,
+          "ESDT"       => "MOD04",
+          "Type"       => "Browse"
+        }
       }
     ]
   );
