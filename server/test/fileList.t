@@ -15,22 +15,20 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin'})
   ->json_is(
     [
       {
-        "checksum"   => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "entry_time" => "2020-06-29 16:36:25",
-        "extra"      => undef,
-        "fid"        => 1,
-        "filename"   => "file1",
-        "filesize"   => 0,
-        "location"   => "https://some/site"
+        "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "expires"  => 15780000,
+        "extra"    => undef,
+        "fileid"   => 1,
+        "name"     => "file1",
+        "size"     => 0
       },
       {
-        "checksum"   => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "entry_time" => "2020-06-29 16:36:25",
-        "extra"      => undef,
-        "fid"        => 2,
-        "filename"   => "file2",
-        "filesize"   => 0,
-        "location"   => "https://other/site"
+        "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "expires"  => 15780001,
+        "extra"    => undef,
+        "fileid"   => 2,
+        "name"     => "file2",
+        "size"     => 0
       }
     ]
   );
@@ -44,13 +42,12 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin' } => form => { maxfiles =
   ->json_is(
     [
       {
-        "checksum"   => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "entry_time" => "2020-06-29 16:36:25",
-        "extra"      => undef,
-        "fid"        => 1,
-        "filename"   => "file1",
-        "filesize"   => 0,
-        "location"   => "https://some/site"
+        "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "expires"  => 15780000,
+        "extra"    => undef,
+        "fileid"   => 1,
+        "name"     => "file1",
+        "size"     => 0
       }
     ]
   );
