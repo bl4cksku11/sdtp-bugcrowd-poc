@@ -11,6 +11,7 @@ helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('req
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
 
 helper fileTags => sub($c, $file) {
+  # Given a hash representing the file table. Add all its tags as a hash to $file
   $c->logDebug('Obtaining tags for ' . $file->{fileid});
 
   my $db = $c->pg->db;
@@ -26,6 +27,56 @@ helper fileTags => sub($c, $file) {
   if($@) {
     $c->logError('Failed to get tags for ' . $file->{fileid} . ': ' . $@);
   }
+};
+
+helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
+  # Implement division operator from example at https://studytonight.com/dbms/division-operator.php
+  # First we get all subscribed files
+  # Then we create a cross product with tags limited by user request (or null if no limits by user)
+  # Then we find all files that don't have the required tags
+  # Finally we find all files that are not in the list of files missing required tags
+  $c->logDebug('Getting list of files for ' . $username . ' with tags ' . join(' ', @{$tags}));
+  my @tagLimit = ( 'select null as tag' ); # default if no tag limits are specified
+
+  # For each tag create 'select ? as tag' string and then join them together with ' union all '
+  # End result is 'select ? as tag union all select ? as tag ...'
+  for(my $counter = 0; $counter < scalar(@${tags}); $counter++){
+    $tagLimit[$counter] = 'select ? as tag';
+  }
+  my $tagLimitQuery = join(' union all ', @tagLimit);
+
+  my $query = qq{select fid as fileid, filename as name, checksum, filesize as size, expires, extra from file where not exists (
+                   select * from (
+                     select distinct(fid) from (
+                       select fid, tag from (
+                         select fid from subfiles, account where account.username = ? and subfiles.uid = account.uid
+                       ), ($tagLimitQuery)
+                     ) as files_and_tags where not exists (
+                       select fid, tag from filetags where files_and_tags.fid = filetags.fid and (files_and_tags.tag is null or files_and_tags.tag = filetags.tag)
+                     )
+                   )
+                   as exclude_file where exclude_file.fid = file.fid
+                 ) and file.fid > ? order by file.fid limit ?
+                };
+  my @queryParameters = ($username);
+  push(@queryParameters, @{$tags});
+  push(@queryParameters, $firstFile);
+  push(@queryParameters, $maxFiles);
+
+  my $fileList = [];
+  eval {
+    my $db = $c->pg->db;
+    my $results = $db->query($query, @queryParameters);
+    while(my $next = $results->hash) {
+      $c->fileTags($next);
+      push(@{$fileList}, $next);
+    }
+    $c->logInfo('Returning ' . scalar(@{$fileList}) . ' results');
+  };
+  if($@){
+    $c->logError('Error performing DB Query: ' . $@);
+  }
+  return $fileList;
 };
 
 if(app->config('database') eq 'sqlite') {
@@ -59,33 +110,12 @@ get '/files' => sub ($c) {
 
   my $tags = [ map { "$_=$args->{$_}" } keys %$args ];
 
-  my $db = $c->pg->db;
+  my $fileList = $c->fileList($c->stash('username'), $maxFiles, $startFileID, $tags);
 
-  # Base query to get all files for username
-  my $baseQuery = 'select file.fid as fileid, filename as name, checksum, filesize as size, expires, extra from account, file, subfiles where account.uid = subfiles.uid and file.fid = subfiles.fid and account.username = ?';
-  my $baseArgs = [ $c->stash('username') ];
-
-  # if tags is not empty filter by tags that match query
-  #if(scalar(@{$tags}) > 0){
-  #  $baseQuery .= ' and ? <@ tags';
-  #  push(@{$baseArgs}, $tags);
-  #}
-
-  # Limit to max files and start at file ID
-  $baseQuery .= ' and file.fid > ? order by file.fid limit ?';
-  push(@{$baseArgs}, $startFileID, $maxFiles);
-
-  eval {
-    my $results = $db->query($baseQuery, @$baseArgs);
-    my $fileList = [];
-    while(my $next = $results->hash) {
-      $c->fileTags($next);
-      push(@{$fileList}, $next);
-    }
+  if(scalar(@{$fileList}) > 0){
     $c->logInfo('Returning ' . scalar(@{$fileList}) . ' results');
     return $c->render(json => $fileList);
-  };
-  if($@) {
+  } else {
     $c->logError('Error performing DB Query: ' . $@);
     return $c->render(text => '', status => 404);
   }
