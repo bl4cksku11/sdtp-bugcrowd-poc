@@ -41,7 +41,7 @@ databaseChangeLog:
             columns:
               - { column: { name: uid,      type: "${serial.type}", autoIncrement: true, constraints: { primaryKey: true } } }
               - { column: { name: username, type: varchar(256),                          constraints: { nullable: false, unique: true } } }
-              - { column: { name: role,      type: varchar(64),                          constraints: { checkConstraint: "check (role in ('admin', 'provider', 'subscriber'))" } } }
+              - { column: { name: role,     type: varchar(64),                           constraints: { checkConstraint: "check (role in ('admin', 'provider', 'subscriber'))" } } }
         - createTable:
             tableName: subscription
             columns:

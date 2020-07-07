@@ -121,11 +121,15 @@ get '/files' => sub ($c) {
   }
 };
 
-get '/flies/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
+get '/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   my $db = $c->pg->db;
   my $location;
   eval {
-    $location = $db->query('select location from subfiles, file, account where subfiles.fid = file.fid and subfiles.uid = account.uid and account.username = ? and subfiles.fid = ?', $c->stash('username'), $c->param('fileid'));
+    my $query = qq{
+      select location from subfiles, file, account
+      where subfiles.fid = file.fid and subfiles.uid = account.uid and account.username = ? and subfiles.fid = ?
+    };
+    $location = $db->query($query, $c->stash('username'), $c->param('fileid'));
   };
   if($@) {
     $c->logError('Error querying file for ' . $c->stash('username') . ' with fid ' . $c->param('fileid') . ': ' . $@);
@@ -143,6 +147,33 @@ get '/flies/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   }
 
   $c->redirect_to($location);
+};
+
+del '/files/:fileid' => [ fileid => qr/\d+[-\d+]/ ] => sub ($c) {
+  my $db = $c->pg->db;
+
+  my $startFileID = $c->param('fileid');
+  my $stopFileID  = $c->param('fileid');
+
+  if($c->param('fileid') =~ /(\d+)-(\d+)/) {
+    $startFileID = $1;
+    $stopFileID  = $2;
+  }
+
+  my $query = qq{
+    delete from subfiles
+    using account
+    where subfiles.uid = account.uid and account.username = ? and subfile.fid between ? and ?
+  };
+  eval {
+    $db->query($query, $c->stash('username'), $startFileID, $stopFileID)
+  };
+  if($@) {
+    $c->logError('Error acknowleding subscriptions for ' . $c->stash('username') . ' for files between ' . $startFileID . ' and ' . $stopFileID);
+    $c->render(404);
+  }
+
+  $c->render(204);
 };
 
 app->start
