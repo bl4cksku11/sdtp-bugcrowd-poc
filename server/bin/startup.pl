@@ -121,4 +121,28 @@ get '/files' => sub ($c) {
   }
 };
 
+get '/flies/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
+  my $db = $c->pg->db;
+  my $location;
+  eval {
+    $location = $db->query('select location from subfiles, file, account where subfiles.fid = file.fid and subfiles.uid = account.uid and account.username = ? and subfiles.fid = ?', $c->stash('username'), $c->param('fileid'));
+  };
+  if($@) {
+    $c->logError('Error querying file for ' . $c->stash('username') . ' with fid ' . $c->param('fileid') . ': ' . $@);
+    return $c->render(text => '', status => 404);
+  }
+
+  if(!$location) {
+    $c->logInfo('Found no location for ' . $c->param('fileid') . ' for ' . $c->stash('username'));
+    return $c->render(text => '', status => 404);
+  }
+
+  if('file:///' eq substr($location, 0, 8)){
+    $c->res->headers->add('X-Accel-Redirect', substr($location, 7));
+    return $c->render(200);
+  }
+
+  $c->redirect_to($location);
+};
+
 app->start
