@@ -9,7 +9,7 @@ my $t = Test::Mojo->new;
 #
 # Make sure service runs
 #
-$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin'})
+$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
   ->json_is('/status' => 'running')
   ->header_like('SDTP-TransactionID' => qr /.*/);
