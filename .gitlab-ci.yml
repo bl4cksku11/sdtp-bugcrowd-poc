@@ -51,3 +51,11 @@ File List Tests:
     - prove -l -v server/test/fileList.t
   needs:
     - SQLite
+
+File Tests:
+  stage: test server
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  sciprt:
+    - prove -l -v server/test/file.t
+  needs:
+    - SQLite
