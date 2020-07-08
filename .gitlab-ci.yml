@@ -55,7 +55,7 @@ File List Tests:
 File Tests:
   stage: test server
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
-  sciprt:
+  script:
     - prove -l -v server/test/file.t
   needs:
     - SQLite
