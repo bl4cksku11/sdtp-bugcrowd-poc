@@ -89,7 +89,13 @@ under '/sdtp/v1' => sub ($c) {
   $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
   $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
-  $c->stash('username') ? $c->logInfo('User Authentication set to ' . $c->stash('username')) : $c->logInfo('Unauthenticated user');
+  if (defined($c->stash('username'))){
+    $c->logInfo('User Authentication set to ' . $c->stash('username'));
+    return 1;
+  }
+  $c->logInfo('Unauthenticated user. Blocking');
+  $c->render(text => '', status => 401);
+  return undef;
 };
 
 get '/' => sub ($c) {
@@ -97,10 +103,6 @@ get '/' => sub ($c) {
 };
 
 get '/files' => sub ($c) {
-  if(!defined($c->stash('username'))) {
-    return $c->rendered(403);
-  }
-
   my $args = $c->req->url->query->to_hash;
 
   my $maxFiles = delete %$args{maxfiles} // $c->config('maxFiles');
@@ -149,7 +151,7 @@ get '/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   $c->redirect_to($location);
 };
 
-del '/files/:fileid' => [ fileid => qr/\d+[-\d+]/ ] => sub ($c) {
+del '/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   my $db = $c->pg->db;
 
   my $startFileID = $c->param('fileid');
@@ -176,4 +178,10 @@ del '/files/:fileid' => [ fileid => qr/\d+[-\d+]/ ] => sub ($c) {
   $c->render(204);
 };
 
-app->start
+app->start;
+
+__DATA__
+
+@@ not_found.html.ep
+
+# This line is to force empty not_found template above it
