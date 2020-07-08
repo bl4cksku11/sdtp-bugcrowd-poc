@@ -47,20 +47,22 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
 
   $c->logDebug('Tag limit is "' . $tagLimitQuery . '"');
 
-  my $query = qq{select fid as fileid, filename as name, checksum, filesize as size, expires, extra from file where not exists (
-                   select * from (
-                     select distinct(fid) from (
-                       select fid, tag from (
-                         select fid from subfiles, account where account.username = ? and subfiles.uid = account.uid
-                       ), ($tagLimitQuery)
-                     ) as files_and_tags where not exists (
-                       select fid, tag from filetags where files_and_tags.fid = filetags.fid and (files_and_tags.tag is null or files_and_tags.tag = filetags.tag)
-                     )
-                   )
-                   as exclude_file where exclude_file.fid = file.fid
-                 ) and file.fid > ? order by file.fid limit ?
-                };
-  my @queryParameters = ($username);
+  my $query = qq{
+    select fid as fileid, filename as name, checksum, filesize as size, expires, extra from file where fid in (
+      select fid from subfiles, account where subfiles.uid = account.uid and account.username = ? and fid not in (
+        select * from (
+          select distinct(fid) from (
+            select fid, tag from (
+              select fid from subfiles, account where account.username = ? and subfiles.uid = account.uid
+            ), ($tagLimitQuery)
+          ) as files_and_tags where not exists (
+            select fid, tag from filetags where files_and_tags.fid = filetags.fid and (files_and_tags.tag is null or files_and_tags.tag = filetags.tag)
+          )
+        ) as exclude_file where exclude_file.fid = subfiles.fid
+      ) and subfiles.fid > ? order by subfiles.fid limit ?
+    )
+  };
+  my @queryParameters = ($username, $username);
   push(@queryParameters, @{$tags});
   push(@queryParameters, $firstFile);
   push(@queryParameters, $maxFiles);
@@ -135,7 +137,8 @@ get '/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
       select location from subfiles, file, account
       where subfiles.fid = file.fid and subfiles.uid = account.uid and account.username = ? and subfiles.fid = ?
     };
-    $location = $db->query($query, $c->stash('username'), $c->param('fileid'));
+    $location = $db->query($query, $c->stash('username'), $c->param('fileid'))->text();
+    chomp($location);
   };
   if($@) {
     $c->logError('Error querying file for ' . $c->stash('username') . ' with fid ' . $c->param('fileid') . ': ' . $@);
@@ -168,18 +171,18 @@ del '/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
 
   my $query = qq{
     delete from subfiles
-    using account
-    where subfiles.uid = account.uid and account.username = ? and subfile.fid between ? and ?
+    where subfiles.uid in (select uid from account where username = ?) and subfiles.fid between ? and ?
   };
   eval {
-    $db->query($query, $c->stash('username'), $startFileID, $stopFileID)
+    $c->logDebug('Query is "' . $query . '" with parameters ' . $c->stash('username') . ',' . $startFileID . ', ' . $stopFileID);
+    $db->query($query, $c->stash('username'), $startFileID, $stopFileID);
   };
   if($@) {
     $c->logError('Error acknowleding subscriptions for ' . $c->stash('username') . ' for files between ' . $startFileID . ' and ' . $stopFileID);
-    $c->render(404);
+    return $c->render(404);
   }
 
-  $c->render(204);
+  $c->render(text => '', status => 204);
 };
 
 app->start;
