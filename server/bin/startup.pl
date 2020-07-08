@@ -35,7 +35,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
   # Then we create a cross product with tags limited by user request (or null if no limits by user)
   # Then we find all files that don't have the required tags
   # Finally we find all files that are not in the list of files missing required tags
-  $c->logDebug('Getting list of files for ' . $username . ' with tags ' . join(' ', @{$tags}));
+  $c->logDebug('Getting list of files for ' . $username . ' with ' . scalar(@{$tags}) . ' tags: ' . join(' ', @{$tags}));
   my @tagLimit = ( 'select null as tag' ); # default if no tag limits are specified
 
   # For each tag create 'select ? as tag' string and then join them together with ' union all '
@@ -44,6 +44,8 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
     $tagLimit[$counter] = 'select ? as tag';
   }
   my $tagLimitQuery = join(' union all ', @tagLimit);
+
+  $c->logDebug('Tag limit is "' . $tagLimitQuery . '"');
 
   my $query = qq{select fid as fileid, filename as name, checksum, filesize as size, expires, extra from file where not exists (
                    select * from (
@@ -62,6 +64,8 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
   push(@queryParameters, @{$tags});
   push(@queryParameters, $firstFile);
   push(@queryParameters, $maxFiles);
+
+  $c->logDebug('Final query is "' . $query . '" with params ' . join(',', @queryParameters));
 
   my $fileList = [];
   eval {
