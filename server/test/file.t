@@ -178,7 +178,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
           "expires"  => 15780001,
-          "extra"    => null,
+          "extra"    => undef,
           "fileid"   => 5,
           "name"     => "file5",
           "size"     => 0,
