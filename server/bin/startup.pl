@@ -216,6 +216,7 @@ put '/files' => sub ($c) {
   eval{
     my $tx = $db->begin;
     for my $file (@{$json->{files}}){
+      $c->logDebug('Working on file ' . $file->{name});
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
