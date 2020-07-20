@@ -3,6 +3,7 @@
 use Mojolicious::Lite -signatures;
 use Mojo::Pg;
 use Mojo::SQLite;
+use Mojo::JSON qw(decode_json);
 
 plugin 'Config' => { file => '../conf/sdtp.conf' };
 
@@ -48,7 +49,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
   $c->logDebug('Tag limit is "' . $tagLimitQuery . '"');
 
   my $query = qq{
-    select fid as fileid, filename as name, checksum, filesize as size, expires, extra from file where fid in (
+    select fid as fileid, name, checksum, size, expires, extra from file where fid in (
       select fid from subfiles, account where subfiles.uid = account.uid and account.username = ? and fid not in (
         select * from (
           select distinct(fid) from (
@@ -180,6 +181,88 @@ del '/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   if($@) {
     $c->logError('Error acknowleding subscriptions for ' . $c->stash('username') . ' for files between ' . $startFileID . ' and ' . $stopFileID);
     return $c->render(404);
+  }
+
+  $c->render(text => '', status => 204);
+};
+
+put '/files' => sub ($c) {
+  my $db = $c->pg->db;
+
+  my $result;
+  eval{
+    $result = $db->select('account', 'count(*)', { username => $c->stash('username'), role => [ 'provider', 'admin' ] } );
+  };
+  if($@){
+    $c->logError('Unable to find user ' . $c->stash('username') . ': ' . $@);
+    return $c->render(text => '', status => 403);
+  }
+
+  if($result->text != 1){
+    $c->logInfo('User ' . $c->stash('username') . ' does not exist or does not have proper privileges. ' . $result->rows . ' rows were returned');
+    return $c->render(text => '', status => 403);
+  }
+
+  my $json;
+  eval{
+    $json = decode_json($c->req->body);
+    defined($json->{files}) or die 'Invalid JSON';
+  };
+  if($@){
+    $c->logError('Unable to parse JSON (body follows): ' . $@);
+    $c->logError($c->req->body);
+    return $c->render(text => '', status => 400);
+  }
+  eval{
+    my $tx = $db->begin;
+    for my $file (@{$json->{files}}){
+      delete($file->{fid});
+      my $fileTags = $file->{tags};
+      delete($file->{tags});
+      $file->{expires} = time() + $c->config('expiration');
+      $db->insert('file', $file);
+      my $fid = chomp($db->select('file', 'fid', $file)->text());
+      for my $key (keys(%{$fileTags})){
+        $db->insert('filetags', { 'fid' => $fid, tag => $key . '=' . $fileTags->{$key} });
+      }
+
+      # Implement division operator similar to example at https://studytonight.com/dbms/division-operator.php
+      # This is similar to the above division operator but simpler
+      # First list all tags in this file as a single column table
+      # Next select all subscription IDs which have tags not listed in the above table
+      # Next select all subscription IDs not in the above list of subscriptions
+      # Finally insert the fileID for this file with the uid from the above subscriptions into subfiles table
+
+      # For each tag in file create 'select ? as tag' and then join them together with ' union all '
+      # End result is 'select ? as tag  union all select ? as tag ...' for each tag + 1
+      my @tagLimit = ( 'select ? as tag' );
+      my @queryParameters = ( $fid, '' );
+      for my $key (keys(%{$fileTags})){
+        push(@tagLimit, 'select ? as tag ');
+        push(@queryParameters, $key . '=' . $fileTags->{$key});
+      }
+      my $tagLimitQuery = join(' union all ', @tagLimit);
+
+      $c->logDebug('Tag limit is "' . $tagLimitQuery . '"');
+      $c->logDebug('Query parameters are "' . join(',', @queryParameters) . '"');
+
+      my $query = qq{
+        insert into subfiles
+          select uid, ? as fid from subscription where sid not in (
+            select sid from subscription where tag not in (
+              $tagLimitQuery
+            )
+          )
+      };
+
+      $db->query($query, @queryParameters)->finish;
+    }
+    $tx->commit;
+  };
+  if($@){
+    $c->logError('Unable to add files to system (body follows): ' . $@);
+    $c->logError($c->req->body);
+    return $c->render(text => '' , status => 400);
   }
 
   $c->render(text => '', status => 204);
