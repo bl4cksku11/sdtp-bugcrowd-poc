@@ -220,7 +220,7 @@ put '/files' => sub ($c) {
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
-      $file->{expires} = time() + $c->config('expiration');
+      $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
       $db->insert('file', $file);
       my $fid = $db->select('file', 'fid', $file)->text();
       chomp($fid);
