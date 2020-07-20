@@ -222,7 +222,8 @@ put '/files' => sub ($c) {
       delete($file->{tags});
       $file->{expires} = time() + $c->config('expiration');
       $db->insert('file', $file);
-      my $fid = chomp($db->select('file', 'fid', $file)->text());
+      my $fid = $db->select('file', 'fid', $file)->text();
+      chomp($fid);
       for my $key (keys(%{$fileTags})){
         $db->insert('filetags', { 'fid' => $fid, tag => $key . '=' . $fileTags->{$key} });
       }
