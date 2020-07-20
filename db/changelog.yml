@@ -31,10 +31,15 @@ databaseChangeLog:
             indexName: idx_file_expires
             columns:
               - { column: { name: expires } }
-        - addUniqueConstraint:
+         - createIndex:
             tableName: file
-            constraintName: const_file_all
-            columnNames: name, location, checksum, size
+            constraintName: idx_file_all
+            unique: true
+            columns:
+              - { column: { name: name } }
+              - { column: { name: location } }
+              - { column: { name: checksum } }
+              - { column: { name: size } }
         - createTable:
             tableName: filetags
             columns:
