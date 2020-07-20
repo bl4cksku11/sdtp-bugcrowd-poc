@@ -33,6 +33,10 @@ $t->delete_ok('/sdtp/v1/files/1-1')
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
+$t->put_ok('/sdtp/v1/files')
+  ->status_is(401)
+  ->header_like('SDTP-TransactionID' => qr /.*/);
+
 #
 # Make sure invalid paths are 404
 #
