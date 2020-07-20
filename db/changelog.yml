@@ -31,7 +31,7 @@ databaseChangeLog:
             indexName: idx_file_expires
             columns:
               - { column: { name: expires } }
-         - createIndex:
+        - createIndex:
             tableName: file
             constraintName: idx_file_all
             unique: true
