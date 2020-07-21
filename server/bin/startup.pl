@@ -41,7 +41,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
 
   # For each tag create 'select ? as tag' string and then join them together with ' union all '
   # End result is 'select ? as tag union all select ? as tag ...'
-  for(my $counter = 0; $counter < scalar(@${tags}); $counter++){
+  for(my $counter = 0; $counter < scalar(@{$tags}); $counter++){
     $tagLimit[$counter] = 'select ? as tag';
   }
   my $tagLimitQuery = join(' union all ', @tagLimit);
