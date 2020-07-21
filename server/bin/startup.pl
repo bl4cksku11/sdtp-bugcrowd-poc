@@ -23,7 +23,7 @@ helper fileTags => sub($c, $file) {
         $file->{tags}->{$1} = $2;
       }
     }
-   $c->logDebug('File ' . $file->{fileid} . ' has ' . scalar(%{$file->{tags}}) . ' tags');
+   $c->logDebug('File ' . $file->{fileid} . ' has ' . scalar(keys %{$file->{tags}}) . ' tags');
   };
   if($@) {
     $c->logError('Failed to get tags for ' . $file->{fileid} . ': ' . $@);
