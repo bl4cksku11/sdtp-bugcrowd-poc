@@ -4,6 +4,7 @@ use Mojolicious::Lite -signatures;
 use Mojo::Pg;
 use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
+use FindBin;
 
 plugin 'Config' => { file => '../conf/sdtp.conf' };
 
@@ -269,6 +270,25 @@ put '/files' => sub ($c) {
 
   $c->render(text => '', status => 204);
 };
+
+app->log->info('Performing startup Checks...');
+{
+  my $db;
+  if(app->config('database') eq 'sqlite'){
+    $db = Mojo::SQLite->new('db.sqlite');
+    $db->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+  }elsif(app->config('database') eq 'postgres') {
+    $db = Mojo::Pg->new('postgresql://?service=sdtp');
+    $db->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
+  }
+  die 'Unable to connect to database' unless $db->db->ping;
+  app->log->info('Database connection established');
+  app->log->info('Current Migration is ' . $db->migrations->active);
+  app->log->info('Latest Migration is ' . $db->migrations->latest);
+  app->log->info('Performing migration (if any)');
+  $db->migrations->migrate();
+  app->log->info('Current Migration is ' . $db->migrations->active);
+}
 
 app->start;
 
