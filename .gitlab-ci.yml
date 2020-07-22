@@ -15,6 +15,7 @@ Postgres:
   variables:
     POSTGRES_PASSWORD: test
   before_script:
+    - mkdir /etc/postgresql-common
     - echo '[sdtp]' > /etc/postgresql-common/pg_service.conf
     - echo 'host=postgres' >> /etc/postgresql-common/pg_service.conf
     - echo 'user=postgres' >> /etc/postgresql-common/pg_service.conf
