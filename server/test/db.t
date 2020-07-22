@@ -9,4 +9,6 @@ require "$FindBin::Bin/../bin/startup.pl";
 #
 my $t = Test::Mojo->new;
 
+$t->get_ok('/');
+
 done_testing();

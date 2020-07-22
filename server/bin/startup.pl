@@ -286,7 +286,13 @@ app->log->info('Performing startup Checks...');
   app->log->info('Current Migration is ' . $db->migrations->active);
   app->log->info('Latest Migration is ' . $db->migrations->latest);
   app->log->info('Performing migration (if any)');
-  $db->migrations->migrate();
+  eval{
+    $db->migrations->migrate();
+  };
+  if($@){
+    app->log->error('Failed to migrate: ' . $@);
+    die;
+  }
   app->log->info('Current Migration is ' . $db->migrations->active);
 }
 
