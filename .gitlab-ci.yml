@@ -11,7 +11,7 @@ Postgres:
   stage: test schema
   services:
     - postgres:12
-  image: liquibase/liquibase
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
