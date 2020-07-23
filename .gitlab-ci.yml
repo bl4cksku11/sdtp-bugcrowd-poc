@@ -1,6 +1,7 @@
 stages:
   - test schema
   - test server
+  - deploy
 
 workflow:
   rules:
@@ -30,8 +31,6 @@ SQLite:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   script:
     - prove -l -v server/test/db.t
-  rules:
-    - if: '$CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH'
   artifacts:
     paths:
       - db.sqlite
@@ -59,3 +58,40 @@ File Tests:
     - prove -l -v server/test/file.t
   needs:
     - SQLite
+
+Test Deploy:
+  stage: deploy
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+  script:
+    - >
+      /kaniko/executor
+      --context ${CI_PROJECT_DIR}
+      --dockerfile ${CI_PROJECT_DIR}/docker/Dockerfile
+      --destination ${CI_REGISTRY_IMAGE}:0.0.$(date -u +%Y%m%d%H%M%S)
+  rules:
+    - if: '$CI_COMMIT_TAG == null'
+  needs: []
+
+Deploy:
+  stage: deploy
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+  script:
+    - >
+      /kaniko/executor
+      --context ${CI_PROJECT_DIR}
+      --dockerfile ${CI_PROJECT_DIR}/docker/Dockerfile
+      --destination ${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}
+      --destination ${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG%.*}
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs: []
