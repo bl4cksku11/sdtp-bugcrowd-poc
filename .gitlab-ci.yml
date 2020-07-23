@@ -31,8 +31,6 @@ SQLite:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   script:
     - prove -l -v server/test/db.t
-  rules:
-    - if: '$CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH'
   artifacts:
     paths:
       - db.sqlite
