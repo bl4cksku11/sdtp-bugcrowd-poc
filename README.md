@@ -88,9 +88,7 @@ authenticate clients.
 The information provided to the deployment depends on what components are used
 as part of this deployment vs. managed externally. If all components are managed
 externally then no certificate information is needed by the deployment. However,
-if all components are managed then `HTTPS` server certificates, and the
-`Certificate Authority` trusted for client certificates need to be provided to
-the deployment.
+if all components are managed internally, then `HTTPS` server certificates, and the `Certificate Authority` trusted for client certificates need to be provided to the deployment.
 
 # Reference Server Installation / Configuration
 
