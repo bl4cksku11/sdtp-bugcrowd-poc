@@ -13,7 +13,7 @@ helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('req
 sub dbSource {
   if(defined($ENV{POSTGRES_PASSWORD}) || defined($ENV{POSTGRES_USER}) || defined($ENV{POSTGRES_HOST}) || defined($ENV{POSTGRES_DB})) {
     my $password = $ENV{POSTGRES_PASSWORD} // 'postgres';
-    my $user     = $ENV{POSTGRES_PASSWORD} // 'postgres';
+    my $user     = $ENV{POSTGRES_USER}     // 'postgres';
     my $host     = $ENV{POSTGRES_HOST}     // 'database';
     my $db       = $ENV{POSTGRES_DB}       // 'postgres';
     return ['postgres', 'postgresql://' . $user . ':' . $password . '@' .  $host  . '/' . $db];
