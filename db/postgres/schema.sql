@@ -22,7 +22,7 @@ CREATE TABLE filetags (
 CREATE TABLE account (
   uid      BIGSERIAL    NOT NULL PRIMARY KEY,
   username VARCHAR(256) NOT NULL UNIQUE,
-  role     VARCHAR(64)           CHECK(role in ('admin', 'provider', 'subscriber')),
+  role     VARCHAR(64)           CHECK(role in ('admin', 'provider', 'subscriber'))
 );
 CREATE INDEX idx_account_username ON account(username);
 
