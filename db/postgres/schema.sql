@@ -1,6 +1,6 @@
 -- 1 up
 CREATE TABLE file (
-  fid      INTEGER       NOT NULL PRIMARY KEY AUTOINCREMENT,
+  fid      BIGSERIAL     NOT NULL PRIMARY KEY,
   name     VARCHAR(256)  NOT NULL,
   location VARCHAR(2048) NOT NULL,
   checksum VARCHAR(256)  NOT NULL,
