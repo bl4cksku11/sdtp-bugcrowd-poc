@@ -20,7 +20,7 @@ CREATE TABLE filetags (
 );
 
 CREATE TABLE account (
-  uid      INTEGER      NOT NULL PRIMARY KEY AUTOINCREMENT,
+  uid      BIGSERIAL    NOT NULL PRIMARY KEY,
   username VARCHAR(256) NOT NULL UNIQUE,
   role     VARCHAR(64)           CHECK(role in ('admin', 'provider', 'subscriber')),
 );
