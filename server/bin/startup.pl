@@ -23,7 +23,7 @@ sub dbSource {
 }
 
 if(dbSource()->[0] eq 'sqlite') {
-  helper pg => sub ($c) { state $pg = Mojo::SQLite->new(dbSournce()->[1]) };
+  helper pg => sub ($c) { state $pg = Mojo::SQLite->new(dbSource()->[1]) };
 }elsif(dbSource()->[0] eq 'postgres') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
 };
