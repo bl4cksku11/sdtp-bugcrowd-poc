@@ -15,12 +15,7 @@ Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-  before_script:
-    - mkdir /etc/postgresql-common
-    - echo '[sdtp]' > /etc/postgresql-common/pg_service.conf
-    - echo 'host=postgres' >> /etc/postgresql-common/pg_service.conf
-    - echo 'user=postgres' >> /etc/postgresql-common/pg_service.conf
-    - echo 'password=test' >> /etc/postgresql-common/pg_service.conf
+    POSTGRES_HOST: postgres
   script:
     - prove -l -v server/test/db.t
   rules:
