@@ -4,6 +4,7 @@ use Mojolicious::Lite -signatures;
 use Mojo::Pg;
 use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
+use Time::ParseDate;
 use FindBin;
 
 helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
@@ -28,9 +29,8 @@ if(dbSource()->[0] eq 'sqlite') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
 };
 
-my $MAXFILES   = $ENV{'SDTP_MAXFILES'} // 10000;
-my $EXPIRETIME = $ENV{'SDTP_EXPIRE'} // 15552000;
-
+my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                    // 10000;
+my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0) // 15638400;
 
 helper fileTags => sub($c, $file) {
   # Given a hash representing the file table. Add all its tags as a hash to $file
