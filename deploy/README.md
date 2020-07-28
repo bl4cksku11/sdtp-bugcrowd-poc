@@ -28,7 +28,7 @@ After the `config` and `docker-compose.yaml` files have been configured, ensure 
 in the `deploy` directory and run
 
 ```bash
-docker-compuse -p sdtp up
+docker-compose -p sdtp up
 ```
 
 The various components should be started and configured. The nginx component will
