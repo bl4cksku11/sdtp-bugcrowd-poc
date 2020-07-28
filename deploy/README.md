@@ -12,7 +12,7 @@ In the future we will add more deployments, such as `kubernetes`.
 To deploy SDTP via Docker Compose please have a look at the [config](config) file
 and the [docker-compose.yaml](docker-compose.yaml) file. At a minimum please read
 all the lines containing `# CONFIG` as described. You will need to make several
-descisions and configure accordingly:
+decisions and configure accordingly:
 
 1. Which components to included in deployment and which to maintain externally:
    The deployment consists of `nginx`, `database`, and `sdtp`. The `nginx` and
