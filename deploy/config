@@ -1,0 +1,21 @@
+# CONFIG: Replace with default file expiration time
+SDTP_EXPIRE='6 months'
+
+# CONFIG: Replace with max files returned in a single listing request
+SDTP_MAXFILES=10000
+
+# CONFIG: Comment out if using SQLite
+#         Replace with actual password for PostgreSQL
+POSTGRES_PASSWORD=MYPASS
+
+# CONFIG: Comment out if using SQLite
+#         If external PostgreSQL replace with username
+POSTGRES_USER=postgres
+
+# CONFIG: Comment out if using SQLite
+#         If external PostgreSQL replace with hostname
+POSTGRES_HOST=database
+
+# CONFIG: Comment out if using SQLite
+#         If external PostgreSQL replace with database name
+POSTGRES_DB=postgres

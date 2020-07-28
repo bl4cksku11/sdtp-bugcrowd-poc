@@ -1,6 +1,6 @@
 -- 1 up
 CREATE TABLE file (
-  fid      INTEGER       NOT NULL PRIMARY KEY AUTOINCREMENT,
+  fid      BIGSERIAL     NOT NULL PRIMARY KEY,
   name     VARCHAR(256)  NOT NULL,
   location VARCHAR(2048) NOT NULL,
   checksum VARCHAR(256)  NOT NULL,
@@ -20,9 +20,9 @@ CREATE TABLE filetags (
 );
 
 CREATE TABLE account (
-  uid      INTEGER      NOT NULL PRIMARY KEY AUTOINCREMENT,
+  uid      BIGSERIAL    NOT NULL PRIMARY KEY,
   username VARCHAR(256) NOT NULL UNIQUE,
-  role     VARCHAR(64)           CHECK(role in ('admin', 'provider', 'subscriber')),
+  role     VARCHAR(64)           CHECK(role in ('admin', 'provider', 'subscriber'))
 );
 CREATE INDEX idx_account_username ON account(username);
 

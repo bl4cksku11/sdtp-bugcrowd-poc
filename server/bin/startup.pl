@@ -6,11 +6,31 @@ use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
 use FindBin;
 
-plugin 'Config' => { file => '../conf/sdtp.conf' };
-
 helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
 helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
+
+sub dbSource {
+  if(defined($ENV{POSTGRES_PASSWORD}) || defined($ENV{POSTGRES_USER}) || defined($ENV{POSTGRES_HOST}) || defined($ENV{POSTGRES_DB})) {
+    my $password = $ENV{POSTGRES_PASSWORD} // 'postgres';
+    my $user     = $ENV{POSTGRES_USER}     // 'postgres';
+    my $host     = $ENV{POSTGRES_HOST}     // 'database';
+    my $db       = $ENV{POSTGRES_DB}       // 'postgres';
+    return ['postgres', 'postgresql://' . $user . ':' . $password . '@' .  $host  . '/' . $db];
+  } else {
+    return ['sqlite', 'sqlite:sqlite.db'];
+  }
+}
+
+if(dbSource()->[0] eq 'sqlite') {
+  helper pg => sub ($c) { state $pg = Mojo::SQLite->new(dbSource()->[1]) };
+}elsif(dbSource()->[0] eq 'postgres') {
+  helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
+};
+
+my $MAXFILES   = $ENV{'SDTP_MAXFILES'} // 10000;
+my $EXPIRETIME = $ENV{'SDTP_EXPIRE'} // 15552000;
+
 
 helper fileTags => sub($c, $file) {
   # Given a hash representing the file table. Add all its tags as a hash to $file
@@ -87,12 +107,6 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
   return $fileList;
 };
 
-if(app->config('database') eq 'sqlite') {
-  helper pg => sub ($c) { state $pg = Mojo::SQLite->new('db.sqlite') };
-}elsif(app->config('database') eq 'postgres') {
-  helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://?service=sdtp') };
-};
-
 under '/sdtp/v1' => sub ($c) {
   $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
@@ -113,8 +127,8 @@ get '/' => sub ($c) {
 get '/files' => sub ($c) {
   my $args = $c->req->url->query->to_hash;
 
-  my $maxFiles = delete %$args{maxfiles} // $c->config('maxFiles');
-  $maxFiles = ($maxFiles, $c->config('maxFiles'))[$maxFiles > $c->config('maxFiles')]; # Min
+  my $maxFiles = delete %$args{maxfiles} // $MAXFILES;
+  $maxFiles = ($maxFiles, $MAXFILES)[$maxFiles > $MAXFILES]; # Min
 
   my $startFileID = delete %$args{startfileid} // 0;
 
@@ -221,7 +235,7 @@ put '/files' => sub ($c) {
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
-      $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
+      $file->{expires} = time() + $EXPIRETIME unless $file->{expires};
       $db->insert('file', $file);
       my $fid = $db->select('file', 'fid', $file)->text();
       chomp($fid);
@@ -274,11 +288,11 @@ put '/files' => sub ($c) {
 app->log->info('Performing startup Checks...');
 {
   my $db;
-  if(app->config('database') eq 'sqlite'){
-    $db = Mojo::SQLite->new('db.sqlite');
+  if(dbSource()->[0] eq 'sqlite'){
+    $db = Mojo::SQLite->new(dbSource()->[1]);
     $db->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-  }elsif(app->config('database') eq 'postgres') {
-    $db = Mojo::Pg->new('postgresql://?service=sdtp');
+  }elsif(dbSource()->[0] eq 'postgres') {
+    $db = Mojo::Pg->new(dbSource()->[1]);
     $db->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
   }
   die 'Unable to connect to database' unless $db->db->ping;
