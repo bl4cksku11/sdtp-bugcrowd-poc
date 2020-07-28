@@ -14,7 +14,7 @@ and the [docker-compose.yaml](docker-compose.yaml) file. At a minimum please rea
 all the lines containing `# CONFIG` as described. You will need to make several
 decisions and configure accordingly:
 
-1. Which components to included in deployment and which to maintain externally:
+1. Which components to include in deployment and which to maintain externally:
    The deployment consists of `nginx`, `database`, and `sdtp`. The `nginx` and
    `database` components can be run externally.
 2. Which database to utilize. SDTP currently supports `PostgreSQL` and `SQLite`
