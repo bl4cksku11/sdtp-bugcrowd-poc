@@ -1,6 +1,6 @@
 #
 # Plase look at config file for most configuration options.
-# Please comments below marked with CONFIG for additional possible customizations
+# Please see comments below marked with CONFIG for additional possible customizations
 #
 
 version: '3.8'
