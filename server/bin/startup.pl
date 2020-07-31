@@ -25,7 +25,13 @@ sub dbSource {
 }
 
 if(dbSource()->[0] eq 'sqlite') {
-  helper pg => sub ($c) { state $pg = Mojo::SQLite->new(dbSource()->[1]) };
+  helper pg => sub ($c) {
+    state $pg = eval {
+      my $blah = Mojo::SQLite->new(dbSource()->[1]);
+      $blah->on(connection => sub { $_[1]->do('PRAGMA foreign_keys = ON') });
+      $blah;
+    };
+  };
 }elsif(dbSource()->[0] eq 'postgres') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
 };
