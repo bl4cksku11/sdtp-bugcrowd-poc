@@ -4,6 +4,7 @@ use Mojolicious::Lite -signatures;
 use Mojo::Pg;
 use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
+use Mojo::IOLoop;
 use Time::ParseDate;
 use FindBin;
 
@@ -29,8 +30,9 @@ if(dbSource()->[0] eq 'sqlite') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
 };
 
-my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                    // 10000;
-my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0) // 15638400;
+my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                     // 10000;
+my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0)  // 15638400;
+my $CLEANUP    = parsedate($ENV{'SDTP_CLEANUP'}, NOW => 0) // 86400;
 
 helper fileTags => sub($c, $file) {
   # Given a hash representing the file table. Add all its tags as a hash to $file
@@ -309,6 +311,13 @@ app->log->info('Performing startup Checks...');
   }
   app->log->info('Current Migration is ' . $db->migrations->active);
 }
+
+app->log->info('Registering cleanup task (' . $CLEANUP . ' seconds)...');
+Mojo::IOLoop->recurring($CLEANUP => sub {
+  app->log->info('Cleaning up all files before ' . time());
+  my $db = app->pg->db;
+  $db->delete('file', { expires => { '<', time() } } );
+});
 
 app->start;
 
