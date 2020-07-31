@@ -4,7 +4,7 @@ use FindBin;
 use Data::Dumper;
 
 
-$ENV{SDTP_CLEANUP} = '5 seconds'; # Expire in 1 second
+$ENV{SDTP_CLEANUP} = '5 seconds';
 
 require "$FindBin::Bin/../bin/startup.pl";
 
