@@ -385,7 +385,7 @@ $admin->get('/accounts/:username/subscriptions' => sub ($c){
   }
 });
 
-$admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
     return $c->render(text => '', status => 204);
