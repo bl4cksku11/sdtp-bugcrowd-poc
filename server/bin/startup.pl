@@ -6,12 +6,19 @@ use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
 use Mojo::IOLoop;
 use Time::ParseDate;
+use UUID::Tiny ':std';
 use FindBin;
 
+#
+# Helper functions for logging with request ID
+#
 helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
 helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
 
+#
+# Helper functions for accessing DB
+#
 sub dbSource {
   if(defined($ENV{POSTGRES_PASSWORD}) || defined($ENV{POSTGRES_USER}) || defined($ENV{POSTGRES_HOST}) || defined($ENV{POSTGRES_DB})) {
     my $password = $ENV{POSTGRES_PASSWORD} // 'postgres';
@@ -36,10 +43,16 @@ if(dbSource()->[0] eq 'sqlite') {
   helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
 };
 
+#
+# Global configuration parameters with defaults and overrides via environment variables
+#
 my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                     // 10000;
 my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0)  // 15638400;
 my $CLEANUP    = parsedate($ENV{'SDTP_CLEANUP'}, NOW => 0) // 86400;
 
+#
+# Helper functions for getting file listings and tags associated with a file
+#
 helper fileTags => sub($c, $file) {
   # Given a hash representing the file table. Add all its tags as a hash to $file
   $c->logDebug('Obtaining tags for ' . $file->{fileid});
@@ -115,7 +128,10 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
   return $fileList;
 };
 
-under '/sdtp/v1' => sub ($c) {
+#
+# Main SDTP protocol endpoints
+#
+my $all = under '/sdtp/v1' => sub ($c) {
   $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
   $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
@@ -128,11 +144,11 @@ under '/sdtp/v1' => sub ($c) {
   return undef;
 };
 
-get '/' => sub ($c) {
+$all->get('/' => sub ($c) {
   return $c->render(json => { status => 'running' });
-};
+});
 
-get '/files' => sub ($c) {
+$all->get('/files' => sub ($c) {
   my $args = $c->req->url->query->to_hash;
 
   my $maxFiles = delete %$args{maxfiles} // $MAXFILES;
@@ -151,9 +167,9 @@ get '/files' => sub ($c) {
     $c->logError('Error performing DB Query: ' . $@);
     return $c->render(text => '', status => 404);
   }
-};
+});
 
-get '/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
+$all->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   my $db = $c->pg->db;
   my $location;
   eval {
@@ -180,9 +196,9 @@ get '/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   }
 
   $c->redirect_to($location);
-};
+});
 
-del '/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
+$all->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   my $db = $c->pg->db;
 
   my $startFileID = $c->param('fileid');
@@ -207,9 +223,9 @@ del '/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   }
 
   $c->render(text => '', status => 204);
-};
+});
 
-put '/files' => sub ($c) {
+$all->put('/files' => sub ($c) {
   my $db = $c->pg->db;
 
   my $result;
@@ -291,8 +307,117 @@ put '/files' => sub ($c) {
   }
 
   $c->render(text => '', status => 204);
-};
+});
 
+my $admin = $all->under('/' => sub ($c){
+  $c->logDebug('Checking if ' . $c->stash('username') . ' is allowed access to admin interface.');
+  my $result;
+  eval{
+    $result = $c->pg->db->select('account', 'count(*)', { username => $c->stash('username'), role => 'admin' } );
+  };
+  if($@){
+    $c->logError('Unable to find user ' . $c->stash('username') . ': '. $@);
+    $c->render(text => '', status => 403);
+    return undef;
+  }
+
+  if($result->text != 1){
+    $c->logInfo('User ' . $c->stash('username') . ' is not an admin');
+    $c->render(text => '', status => 403);
+    return undef;
+  }
+
+  $c->logInfo('User ' . $c->stash('username') . ' authenticated as an admin');
+  return 1;
+});
+
+$admin->get('/accounts' => sub ($c) {
+  eval{
+    my $result = $c->pg->db->select('account', [ 'username', 'role' ])->hashes();
+    return $c->render(json => $result->to_array(), status => 200);
+  };
+  if($@){
+    $c->logError('Error getting list of accounts: ' . $@);
+    return $c->render(text => '', status => 500);
+  }
+});
+
+$admin->delete('/accounts/:username' => sub ($c){
+  eval{
+    $c->pg->db->delete('account', { username => $c->param('username') });
+    return $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting ' . $c->param('username') . ' as requested by ' . $c->stash('username') . ': ' . $@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
+$admin->put('/accounts/:username' => sub ($c){
+  eval{
+    $tx->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error creating account ' . $c->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+$admin->get('/accounts/:username/subscriptions' => sub ($c){
+  eval{
+    my $result = $c->pg->db->select( [ 'account', 'subscription' ],
+                                     [ 'tag', 'sid' ],
+                                     {
+                                       'account.username' => $c->param('username'),
+                                       'account.uid' =>  { -ident => 'subscription.uid' }
+                                     }
+                                   );
+    my %subscriptions;
+    while(my $next = $result->hash){
+      push(@{$subscriptions{$next->{sid}}}, $next->{tag});
+    }
+    return $c->render(json => \%subscriptions, status => 200);
+  };
+  if($@){
+    $c->logError('Error getting subscriptions for account ' . $c->param('username') . ': ' . $@);
+    return $c->render(text => '', status => 500);
+  }
+});
+
+$admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+  eval{
+    $c->pg->db->delete('subscription', { sid => $c->param('sid') });
+    return $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting subscription ' . $c->param('sid') . ': ' . $@);
+    return $c->render(text => '', status => 500);
+  }
+});
+
+$admin->put('/accounts/:username/subscriptions' => sub ($c) {
+  eval{
+    my $tx = $c->pg->db->begin;
+    my $uid = $tx->db->select('account', ['uid'], { username => $c->param('username') })->text;
+    my $sid = uuid_to_string(create_uuid(UUID_V4));
+    my $tags = $c->req->params->to_hash;
+    for my $key (keys(%{$tags})){
+      $tx->db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
+    }
+    $tx->commit();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error adding subscriptions for ' . $c->param('username') . ': ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+
+#
+# Initialization tasks
+#
 app->log->info('Performing startup Checks...');
 {
   my $db;
