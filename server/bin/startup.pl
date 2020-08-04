@@ -355,7 +355,7 @@ $admin->delete('/accounts/:username' => sub ($c){
 
 $admin->put('/accounts/:username' => sub ($c){
   eval{
-    $tx->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
+    $c->pg->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
     $c->render(text => '', status => 204);
   };
   if($@){
