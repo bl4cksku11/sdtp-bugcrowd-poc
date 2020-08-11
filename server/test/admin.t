@@ -1,0 +1,154 @@
+use Test::More;
+use Test::Mojo;
+use FindBin;
+
+require "$FindBin::Bin/../bin/startup.pl";
+
+my $t = Test::Mojo->new;
+
+#
+# Make sure you get unauthorized if you're not admin
+#
+
+$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' })
+  ->status_is(403);
+
+$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->delete_ok('/sdtp/v1/accounts/admin' => { 'Cert-UID' => 'provider' })
+  ->status_is(403);
+
+$t->delete_ok('/sdtp/v1/accounts/admin' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->put_ok('/sdtp/v1/accounts/blah' => { 'Cert-UID' => 'provider' })
+  ->status_is(403);
+
+$t->put_ok('/sdtp/v1/accounts/blah' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'provider' })
+  ->status_is(403);
+
+$t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
+  ->status_is(403);
+
+$t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })
+  ->status_is(403);
+
+$t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })
+  ->status_is(403);
+
+#
+# Make sure you get valid list of accounts if you're admin
+#
+$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    [
+      {
+        "role"     => "admin",
+        "username" => "admin"
+      },
+      {
+        "role"     => "provider",
+        "username" => "provider"
+      },
+      {
+        "role"     => "subscriber",
+        "username" => "subscriber"
+      }
+    ]
+  );
+
+#
+# Make sure you can delete an account
+#
+$t->delete_ok('/sdtp/v1/accounts/subscriber' => { 'Cert-UID' => 'admin' })
+  ->status_is(204);
+
+$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    [
+      {
+        "role"     => "admin",
+        "username" => "admin"
+      },
+      {
+        "role"     => "provider",
+        "username" => "provider"
+      }
+    ]
+  );
+
+#
+# Make sure you can't create an account with bad role
+#
+$t->put_ok('/sdtp/v1/accounts/blah' => { 'Cert-UID' => 'admin' } => form => { 'role' => 'blah' })
+  ->status_is(500);
+
+#
+# Make sure you can create an account
+#
+$t->put_ok('/sdtp/v1/accounts/blah' => { 'Cert-UID' => 'admin' } => form => { 'role' => 'subscriber' })
+  ->status_is(204);
+
+$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    [
+      {
+        "role"     => "admin",
+        "username" => "admin"
+      },
+      {
+        "role"     => "provider",
+        "username" => "provider"
+      },
+      {
+        "role"     => "subscriber",
+        "username" => "blah"
+      }
+    ]
+  );
+
+#
+# Make sure you can get subscriptions
+#
+$t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    {
+      "87462a7e-0474-4dfe-b31c-d0596670e0d3" => { "" => "" }
+    }
+  );
+
+#
+# Make sure you can delete subscriptions
+#
+$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'admin' })
+  ->status_is(204);
+
+$t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is({});
+
+#
+# Make sure you can create subscriptions
+#
+$t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'admin' } => form => { 'key' => 'value', 'otherKey' => 'otherValue' })
+  ->status_is(204);
+
+$t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->content_like(qr/{"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}":/);
+
+done_testing();

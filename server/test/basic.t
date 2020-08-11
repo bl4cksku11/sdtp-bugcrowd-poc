@@ -57,9 +57,9 @@ $t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d05
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-  $t->put_ok('/sdtp/v1/accounts/admin/subscriptions')
-    ->status_is(401)
-    ->header_like('SDTP-TransactionID' => qr /.*/);
+$t->put_ok('/sdtp/v1/accounts/admin/subscriptions')
+  ->status_is(401)
+  ->header_like('SDTP-TransactionID' => qr /.*/);
 
 #
 # Make sure invalid paths are 404
@@ -74,6 +74,10 @@ $t->get_ok('/sdtp/v1/files/1-blah')
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
 $t->get_ok('/sdtp/v1/files/1:1')
+  ->status_is(404)
+  ->header_like('SDTP-TransactionID' => qr /.*/);
+
+$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/blah')
   ->status_is(404)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 

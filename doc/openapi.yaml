@@ -106,6 +106,37 @@ components:
                   stream: prod
                   ShortName: INS02A
                   Version: "061"
+    accountList:
+      type: object
+      required:
+        - accounts
+      properties:
+        accounts:
+          type: array
+          items:
+            type: object
+            required:
+              - username
+              - role
+            properties:
+              username:
+                type: string
+                example: myUser
+              role:
+                type: string
+                example: provider
+    accountSubscriptions:
+      type: object
+      additionalProperties:
+        type: object
+        properties:
+          key:
+            type: string
+      example:
+        87462a7e-0474-4dfe-b31c-d0596670e0d3:
+          stream: prod
+          shortName: INS02A
+          version: "061"
   headers:
     SDTP-TransactionID:
       description: Unique ID used for out-of-band communication, such as troubleshooting via EMail
@@ -155,13 +186,17 @@ paths:
   /files:
     get:
       summary: Get a list of files ready for retrieval
+      tags:
+        - General
       parameters:
         - in: query
           name: maxfiles
-          type: int
+          schema:
+            type: integer
         - in: query
           name: startfileid
-          type: integer
+          schema:
+            type: integer
         - in: query
           name: tags
           description: Restrict results to only files that include all provided tags
@@ -187,6 +222,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
     put:
       summary: Push a list of files ready for retrieval
+      tags:
+        - General
       requestBody:
         description: A list of files ready to be retrieved
         required: true
@@ -214,6 +251,8 @@ paths:
           example: 27
     get:
       summary: Retrieve file that is represented by {fileid}
+      tags:
+        - General
       responses:
         '200':
           description: Contents of file
@@ -234,6 +273,8 @@ paths:
           $ref: "#/components/responses/Redirect"
     delete:
       summary: Acknowledge receipt of file (or range) {fileid}
+      tags:
+        - General
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
@@ -245,3 +286,143 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '404':
           $ref: "#/components/responses/NotFound"
+  /accounts:
+    get:
+      summary: List of accounts
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: List of usernames and the user's role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/accountList"
+          headers:
+            SDTP-TransactionID:
+              $ref: "#/components/headers/SDTP-TransactionID"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /accounts/{username}:
+    parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+        description: Username to create or delete
+    put:
+      summary: Create account
+      tags:
+        - Admin
+      parameters:
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [admin, subscriber, provider]
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      summary: Delete account
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /accounts/{username}/subscriptions:
+    parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+        description: User for which to retrieve/create subscriptions
+    get:
+      summary: Get subscriptions of user
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: List of subscriptions for user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/accountSubscriptions"
+          headers:
+            SDTP-TransactionID:
+              $ref: "#/components/headers/SDTP-TransactionID"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+    put:
+      summary: Create subscription for user
+      tags:
+        - Admin
+      parameters:
+        - in: query
+          name: tags
+          description: Subscription restricted to file that meet all provided tags
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+          style: form
+          explode: true
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /accounts/{username}/subscriptions/{subID}:
+    parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+        description: User for which to delete subscription
+      - in: path
+        name: subID
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Subscription ID to delete for user
+    delete:
+      summary: Delete subscription for user
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"

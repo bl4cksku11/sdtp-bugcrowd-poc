@@ -338,7 +338,7 @@ $admin->get('/accounts' => sub ($c) {
   };
   if($@){
     $c->logError('Error getting list of accounts: ' . $@);
-    return $c->render(text => '', status => 500);
+    return $c->render(text => '', status => 400);
   }
 });
 
@@ -360,7 +360,7 @@ $admin->put('/accounts/:username' => sub ($c){
   };
   if($@){
     $c->logError('Error creating account ' . $c->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
-    $c->render(text => '', status => 500);
+    $c->render(text => '', status => 400);
   }
 });
 
@@ -375,13 +375,19 @@ $admin->get('/accounts/:username/subscriptions' => sub ($c){
                                    );
     my %subscriptions;
     while(my $next = $result->hash){
-      push(@{$subscriptions{$next->{sid}}}, $next->{tag});
+      if($next->{tag} eq ""){
+        $subscriptions{$next->{sid}}->{""} = "";
+      }
+      else{
+        my ($key,$value) = $next->{tag} =~ /(.*)=(.*)/;
+        $subscriptions{$next->{sid}}->{$key} = $value;
+      }
     }
     return $c->render(json => \%subscriptions, status => 200);
   };
   if($@){
     $c->logError('Error getting subscriptions for account ' . $c->param('username') . ': ' . $@);
-    return $c->render(text => '', status => 500);
+    return $c->render(text => '', status => 400);
   }
 });
 
@@ -392,25 +398,28 @@ $admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{
   };
   if($@){
     $c->logError('Error deleting subscription ' . $c->param('sid') . ': ' . $@);
-    return $c->render(text => '', status => 500);
+    return $c->render(text => '', status => 400);
   }
 });
 
 $admin->put('/accounts/:username/subscriptions' => sub ($c) {
   eval{
-    my $tx = $c->pg->db->begin;
-    my $uid = $tx->db->select('account', ['uid'], { username => $c->param('username') })->text;
+    my $db = $c->pg->db;
+    my $uid = $db->select('account', ['uid'], { username => $c->param('username') })->text;
+    chomp($uid);
+    print Dumper($uid);
+    my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
     my $tags = $c->req->params->to_hash;
     for my $key (keys(%{$tags})){
-      $tx->db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
+      $db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
     }
     $tx->commit();
     $c->render(text => '', status => 204);
   };
   if($@){
     $c->logError('Error adding subscriptions for ' . $c->param('username') . ': ' . $@);
-    $c->render(text => '', status => 500);
+    $c->render(text => '', status => 400);
   }
 });
 
