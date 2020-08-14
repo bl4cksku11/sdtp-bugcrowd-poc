@@ -34,13 +34,13 @@ $t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'provider'
 $t->get_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
+$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'provider' })
   ->status_is(403);
 
 $t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })
+$t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'provider' } => form => { 'key' => 'value' })
   ->status_is(403);
 
 $t->put_ok('/sdtp/v1/accounts/admin/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })
