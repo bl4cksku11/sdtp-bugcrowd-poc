@@ -407,7 +407,6 @@ $admin->put('/accounts/:username/subscriptions' => sub ($c) {
     my $db = $c->pg->db;
     my $uid = $db->select('account', ['uid'], { username => $c->param('username') })->text;
     chomp($uid);
-    print Dumper($uid);
     my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
     my $tags = $c->req->params->to_hash;

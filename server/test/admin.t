@@ -93,7 +93,7 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 # Make sure you can't create an account with bad role
 #
 $t->put_ok('/sdtp/v1/accounts/blah' => { 'Cert-UID' => 'admin' } => form => { 'role' => 'blah' })
-  ->status_is(500);
+  ->status_is(400);
 
 #
 # Make sure you can create an account
