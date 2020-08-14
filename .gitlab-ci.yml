@@ -62,6 +62,14 @@ Expire Tests:
   needs:
     - SQLite
 
+Admin Tests:
+  stage: test server
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  script:
+    - prove -l -v server/test/admin.t
+  needs:
+    - SQLite
+
 Test Deploy:
   stage: deploy
   image:
