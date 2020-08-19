@@ -28,7 +28,7 @@ SQLite:
     - prove -l -v server/test/db.t
   artifacts:
     paths:
-      - sqlite.db
+      - database/sqlite.db
 
 Basic Tests:
   stage: test server

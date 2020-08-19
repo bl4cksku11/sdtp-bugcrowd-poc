@@ -6,49 +6,108 @@ use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
 use Mojo::IOLoop;
 use Time::ParseDate;
+use Time::Seconds;
 use UUID::Tiny ':std';
 use FindBin;
+
+plugin 'Config' => { file => '../conf/sdtp.conf' };
 
 #
 # Helper functions for logging with request ID
 #
 helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
 helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
+helper logWarn  => sub ($c, $message) { $c->app->log->warn ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
+
+#
+# Global behavior settings
+#
+my $enablePublic = 1;          # Enable the Public
+my $allowUnauthenticated = 0;
 
 #
 # Helper functions for accessing DB
 #
-sub dbSource {
-  if(defined($ENV{POSTGRES_PASSWORD}) || defined($ENV{POSTGRES_USER}) || defined($ENV{POSTGRES_HOST}) || defined($ENV{POSTGRES_DB})) {
-    my $password = $ENV{POSTGRES_PASSWORD} // 'postgres';
-    my $user     = $ENV{POSTGRES_USER}     // 'postgres';
-    my $host     = $ENV{POSTGRES_HOST}     // 'database';
-    my $db       = $ENV{POSTGRES_DB}       // 'postgres';
-    return ['postgres', 'postgresql://' . $user . ':' . $password . '@' .  $host  . '/' . $db];
-  } else {
-    return ['sqlite', 'sqlite:sqlite.db'];
+if(defined(app->config('database'))){
+  if(app->config('database') eq 'sqlite') {
+    helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
+  }elsif(app->config('database') eq 'postgres') {
+    helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
   }
 }
 
-if(dbSource()->[0] eq 'sqlite') {
-  helper pg => sub ($c) {
-    state $pg = eval {
-      my $blah = Mojo::SQLite->new(dbSource()->[1]);
-      $blah->on(connection => sub { $_[1]->do('PRAGMA foreign_keys = ON') });
-      $blah;
-    };
-  };
-}elsif(dbSource()->[0] eq 'postgres') {
-  helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
-};
+#
+# Get configuration or populate with defaults
+#
+app->hook(before_server_start => sub ($server, $app) {
+  $app->log->info('Checking configuration...');
+  my $maxFiles   = $app->config('maxFiles')   // 10000;
+  my $expiration = $app->config('expiration') // 15638400;
+  my $cleanup    = $app->config('cleanup')    // 86400;
+
+  $app->config({ maxFiles   => $maxFiles });
+  $app->config({ expiration => $expiration });
+  $app->config({ cleanup    => $cleanup });
+
+  $app->log->info('Max file listings:   ' . $maxFiles);
+  $app->log->info('File expiration (s): ' . Time::Seconds->new($expiration)->pretty);
+  $app->log->info('File Cleanup (s):    ' . Time::Seconds->new($cleanup)->pretty);
+  $app->log->info('Configuration check complete');
+});
 
 #
-# Global configuration parameters with defaults and overrides via environment variables
+# Check DB or disable API until configured
 #
-my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                     // 10000;
-my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0)  // 15638400;
-my $CLEANUP    = parsedate($ENV{'SDTP_CLEANUP'}, NOW => 0) // 86400;
+app->hook(before_server_start => sub ($server, $app) {
+  if(!defined($app->config('database'))){
+    $app->log->warn('Database not configured. Disabling public interface and allowing unauthenticated configuration');
+    $app->log->warn('Please initialize SDTP immediately');
+    $enablePublic = 0;
+    $allowUnauthenticated = 1;
+    return;
+  }
+  $app->log->info('Checking Database');
+  my $pg = $app->pg;
+  if($app->config('database') eq 'sqlite'){
+    $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+  } elsif ($app->config('database') eq 'postgres'){
+    $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
+  }
+  if($pg->db->ping){
+    $app->log->info('Database connection verified');
+  } else {
+    $app->log->warn('Unable to connect to database');
+  }
+  my $curMigration = $pg->migrations->active;
+  my $newMigration = $pg->migrations->latest;
+  app->log->info('Current DB version: ' . $curMigration);
+  app->log->info('Latest DB version:  ' . $newMigration);
+  if($curMigration < $newMigration) {
+    app->log->info('Attempting DB upgrade');
+    eval{
+      $pg->migrations->migrate();
+    };
+    if($@){
+      app->log->error('Failed to migrate: ' . $@);
+      die;
+    }
+    app->log->info('DB version after upgrade: ' . $pg->migrations->active);
+  }
+});
+
+#
+# Initialization tasks
+#
+if(defined(app->config('database'))){
+  app->log->info('Database configuration found. Performing DB startup tasks...');
+  app->log->info('Starting up cleanup task...');
+  Mojo::IOLoop->recurring(app->config('cleanup') => sub{
+   app->log->info('Cleaning up all files before ' . time());
+   my $db = app->pg->db;
+   $db->delete('file', { expires => { '<', time() } } );
+  });
+}
 
 #
 # Helper functions for getting file listings and tags associated with a file
@@ -129,30 +188,49 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
 };
 
 #
-# Main SDTP protocol endpoints
+# ALL SDTP protocol endpoints
 #
-my $all = under '/sdtp/v1' => sub ($c) {
+my $all = app->routes->under('/sdtp/v1' => sub ($c) {
   $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
   $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
-  if (defined($c->stash('username'))){
+  return 1;
+});
+
+my $auth = $all->under('/' => sub ($c) {
+  if(defined($c->stash('username'))){
     $c->logInfo('User Authentication set to ' . $c->stash('username'));
     return 1;
   }
-  $c->logInfo('Unauthenticated user. Blocking');
+  if($allowUnauthenticated){
+    $c->logInfo('WARNING: System *NOT* configured. Allowing unauthenticated access');
+    return 1;
+  }
   $c->render(text => '', status => 401);
   return undef;
-};
+});
 
-$all->get('/' => sub ($c) {
+#
+# Public SDTP endpoints
+#
+
+my $public = $auth->under('/' => sub ($c) {
+  if($enablePublic){
+    return 1;
+  }
+  $c->render(text => '', status => 404);
+  return undef;
+});
+
+$public->get('/' => sub ($c) {
   return $c->render(json => { status => 'running' });
 });
 
-$all->get('/files' => sub ($c) {
+$public->get('/files' => sub ($c) {
   my $args = $c->req->url->query->to_hash;
 
-  my $maxFiles = delete %$args{maxfiles} // $MAXFILES;
-  $maxFiles = ($maxFiles, $MAXFILES)[$maxFiles > $MAXFILES]; # Min
+  my $maxFiles = delete %$args{maxfiles} // $c->config('maxFiles');
+  $maxFiles = ($maxFiles, $c->config('maxFiles'))[$maxFiles > $c->config('maxFiles')]; # Min
 
   my $startFileID = delete %$args{startfileid} // 0;
 
@@ -169,7 +247,7 @@ $all->get('/files' => sub ($c) {
   }
 });
 
-$all->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
+$public->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   my $db = $c->pg->db;
   my $location;
   eval {
@@ -198,7 +276,7 @@ $all->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   $c->redirect_to($location);
 });
 
-$all->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
+$public->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   my $db = $c->pg->db;
 
   my $startFileID = $c->param('fileid');
@@ -225,7 +303,7 @@ $all->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   $c->render(text => '', status => 204);
 });
 
-$all->put('/files' => sub ($c) {
+$public->put('/files' => sub ($c) {
   my $db = $c->pg->db;
 
   my $result;
@@ -259,7 +337,7 @@ $all->put('/files' => sub ($c) {
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
-      $file->{expires} = time() + $EXPIRETIME unless $file->{expires};
+      $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
       $db->insert('file', $file);
       my $fid = $db->select('file', 'fid', $file)->text();
       chomp($fid);
@@ -309,7 +387,15 @@ $all->put('/files' => sub ($c) {
   $c->render(text => '', status => 204);
 });
 
-my $admin = $all->under('/' => sub ($c){
+#
+# Admin interface endpoints
+#
+my $admin = $auth->under('/' => sub ($c){
+  # Bypass authorization if not configured
+  if($allowUnauthenticated) {
+    return 1;
+  }
+  # Check authorization
   $c->logDebug('Checking if ' . $c->stash('username') . ' is allowed access to admin interface.');
   my $result;
   eval{
@@ -422,40 +508,53 @@ $admin->put('/accounts/:username/subscriptions' => sub ($c) {
   }
 });
 
+$admin->get('/config' => sub ($c) {
+  $c->render(json => $c->config, status => 200);
+});
 
-#
-# Initialization tasks
-#
-app->log->info('Performing startup Checks...');
-{
-  my $db;
-  if(dbSource()->[0] eq 'sqlite'){
-    $db = Mojo::SQLite->new(dbSource()->[1]);
-    $db->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-  }elsif(dbSource()->[0] eq 'postgres') {
-    $db = Mojo::Pg->new(dbSource()->[1]);
-    $db->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
-  }
-  die 'Unable to connect to database' unless $db->db->ping;
-  app->log->info('Database connection established');
-  app->log->info('Current Migration is ' . $db->migrations->active);
-  app->log->info('Latest Migration is ' . $db->migrations->latest);
-  app->log->info('Performing migration (if any)');
-  eval{
-    $db->migrations->migrate();
-  };
-  if($@){
-    app->log->error('Failed to migrate: ' . $@);
-    die;
-  }
-  app->log->info('Current Migration is ' . $db->migrations->active);
-}
+$admin->put('/config' => sub ($c) {
+  my $tags = $c->req->params->to_hash;
+  my $restart = \0;
 
-app->log->info('Registering cleanup task (' . $CLEANUP . ' seconds)...');
-Mojo::IOLoop->recurring($CLEANUP => sub {
-  app->log->info('Cleaning up all files before ' . time());
-  my $db = app->pg->db;
-  $db->delete('file', { expires => { '<', time() } } );
+  if(defined($tags->{maxFiles})){
+    $c->logInfo('Updating max file listings to ' . $tags->{maxFiles});
+    $c->config({ maxFiles => $tags->{maxFiles} });
+  }
+
+  if(defined($tags->{expiration})){
+    my $seconds = parsedate($tags->{expiration});
+    $c->logInfo('Updating default file expiration to ' . $seconds);
+    $c->config({ expiration => $seconds });
+  }
+
+  if(defined($tags->{cleanup})){
+    my $seconds = parsedate($tags->{cleanup}, NOW => 0);
+    $c->logInfo('Updating cleanup task to ' . $seconds);
+    $c->config({ cleanup => $seconds });
+    $restart = \1;
+  }
+
+  if(defined($tags->{database})){
+    if($tags->{database} eq 'sqlite'){
+      $c->logInfo('Updating DB to sqlite');
+      $c->config({database => 'sqlite'});
+      $restart = \1;
+    }elsif($tags->{database} eq 'postgres'){
+      if(defined($tags->{postgresConnect})){
+        $c->logInfo('Updating to DB to Postgres');
+        $c->config({ postgresConnect => $tags->{postgresConnect} });
+        $restart = \1;
+      }else{
+        $c->logError('Postgres DB selected without a connect string');
+        return $c->render(text => '', status => 400);
+      }
+    }else{
+      $c->logError('Unrecognized DB selection: ' . $tags->{database});
+      return $c->render(text => '', status => 400);
+    }
+  }
+
+  $c->render(json => { restart => $restart }, status => 200);
 });
 
 app->start;
