@@ -24,6 +24,8 @@ Postgres:
 SQLite:
   stage: test schema
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  before_script:
+    - mkdir database
   script:
     - prove -l -v server/test/db.t
   artifacts:
