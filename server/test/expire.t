@@ -1,14 +1,11 @@
 use Test::More;
 use Test::Mojo;
 use FindBin;
-use Data::Dumper;
 
+#require "$FindBin::Bin/../bin/startup.pl";
 
-$ENV{SDTP_CLEANUP} = '5 seconds';
-
-require "$FindBin::Bin/../bin/startup.pl";
-
-my $t = Test::Mojo->new;
+my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { expire => '5 seconds' });
+#my $t = Test::Mojo->new({expire => '5 seconds'});
 
 #
 # Load Test Data
