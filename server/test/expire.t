@@ -2,10 +2,7 @@ use Test::More;
 use Test::Mojo;
 use FindBin;
 
-#require "$FindBin::Bin/../bin/startup.pl";
-
-my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { expire => '5 seconds' });
-#my $t = Test::Mojo->new({expire => '5 seconds'});
+my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { cleanup => '5 seconds' });
 
 #
 # Load Test Data
