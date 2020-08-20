@@ -67,47 +67,61 @@ app->hook(before_server_start => sub ($server, $app) {
     $allowUnauthenticated = 1;
     return;
   }
-  $app->log->info('Checking Database');
-  my $pg = $app->pg;
-  if($app->config('database') eq 'sqlite'){
-    $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-  } elsif ($app->config('database') eq 'postgres'){
-    $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
-  }
-  if($pg->db->ping){
-    $app->log->info('Database connection verified');
-  } else {
-    $app->log->warn('Unable to connect to database');
-  }
-  my $curMigration = $pg->migrations->active;
-  my $newMigration = $pg->migrations->latest;
-  app->log->info('Current DB version: ' . $curMigration);
-  app->log->info('Latest DB version:  ' . $newMigration);
-  if($curMigration < $newMigration) {
-    app->log->info('Attempting DB upgrade');
-    eval{
-      $pg->migrations->migrate();
-    };
-    if($@){
-      app->log->error('Failed to migrate: ' . $@);
-      die;
+});
+
+#
+# Migrate DB schema if configured and behind
+#
+app->hook(before_server_start => sub ($server, $app) {
+  if(defined($app->config('database'))){
+    $app->log->info('Checking Database');
+    my $pg = $app->pg;
+    if($app->config('database') eq 'sqlite'){
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+    } elsif ($app->config('database') eq 'postgres'){
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
     }
-    app->log->info('DB version after upgrade: ' . $pg->migrations->active);
+    if($pg->db->ping){
+      $app->log->info('Database connection verified');
+    } else {
+      $app->log->warn('Unable to connect to database');
+    }
+    my $curMigration = $pg->migrations->active;
+    my $newMigration = $pg->migrations->latest;
+    app->log->info('Current DB version: ' . $curMigration);
+    app->log->info('Latest DB version:  ' . $newMigration);
+    if($curMigration < $newMigration) {
+      app->log->info('Attempting DB upgrade');
+      eval{
+        $pg->migrations->migrate();
+      };
+      if($@){
+        app->log->error('Failed to migrate: ' . $@);
+        die;
+      }
+      app->log->info('DB version after upgrade: ' . $pg->migrations->active);
+    }
   }
 });
 
 #
-# Initialization tasks
+# Setup Database cleanup
 #
-if(defined(app->config('database'))){
-  app->log->info('Database configuration found. Performing DB startup tasks...');
-  app->log->info('Starting up cleanup task...');
-  Mojo::IOLoop->recurring(app->config('cleanup') => sub{
-   app->log->info('Cleaning up all files before ' . time());
-   my $db = app->pg->db;
-   $db->delete('file', { expires => { '<', time() } } );
-  });
-}
+app->hook(before_server_start =>sub ($server, $app) {
+  if(defined($app->config('database'))){
+    $app->log->info('Registering up cleanup task...');
+    Mojo::IOLoop->recurring($app->config('cleanup') => sub {
+      $app->log->info('Cleaning up all files before ' . time());
+      eval{
+        my $db = $app->pg->db;
+        $db->delete('file', { expires => { '<', time() } } );
+      };
+      if($@){
+        $app->log->error('Failed to delete old files: ' . $@);
+      }
+    });
+  }
+});
 
 #
 # Helper functions for getting file listings and tags associated with a file

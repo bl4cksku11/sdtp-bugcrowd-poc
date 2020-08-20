@@ -2,7 +2,11 @@ use Test::More;
 use Test::Mojo;
 use FindBin;
 
-my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { cleanup => '5 seconds' });
+my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { cleanup => '5' });
+
+#
+# Dummy call to ensure schema is loaded
+$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' });
 
 #
 # Load Test Data
