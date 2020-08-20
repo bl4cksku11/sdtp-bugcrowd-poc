@@ -31,6 +31,12 @@ Basic Tests - SQLite:
 Basic Tests - Postgres:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  services:
+    - postgres:12
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  variables:
+    POSTGRES_PASSWORD: test
+    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
