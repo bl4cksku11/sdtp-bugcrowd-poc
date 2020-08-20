@@ -170,7 +170,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
           select distinct(fid) from (
             select fid, tag from (
               select fid from subfiles, account where account.username = ? and subfiles.uid = account.uid
-            ), ($tagLimitQuery)
+            ) as unused, ($tagLimitQuery)
           ) as files_and_tags where not exists (
             select fid, tag from filetags where files_and_tags.fid = filetags.fid and (files_and_tags.tag is null or files_and_tags.tag = filetags.tag)
           )
