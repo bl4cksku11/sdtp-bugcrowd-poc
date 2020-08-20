@@ -23,7 +23,6 @@ Basic Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
@@ -45,7 +44,6 @@ File List Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
@@ -67,7 +65,6 @@ File Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
@@ -89,7 +86,6 @@ Expire Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
@@ -111,7 +107,6 @@ Admin Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
-    POSTGRES_HOST: postgres
   before_script:
     - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
