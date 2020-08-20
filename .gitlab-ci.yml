@@ -20,7 +20,6 @@ Basic Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   services:
     - postgres:12
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
@@ -41,7 +40,6 @@ File List Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   services:
     - postgres:12
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
@@ -62,7 +60,6 @@ File Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   services:
     - postgres:12
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
@@ -83,7 +80,6 @@ Expire Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   services:
     - postgres:12
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
@@ -104,7 +100,6 @@ Admin Tests - Postgres:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   services:
     - postgres:12
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   variables:
     POSTGRES_PASSWORD: test
   before_script:
