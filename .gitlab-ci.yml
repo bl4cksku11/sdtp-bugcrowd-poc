@@ -28,6 +28,14 @@ Basic Tests - SQLite:
   script:
     - prove -l -v server/test/basic.t
 
+Basic Tests - Postgres:
+  stage: test
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  before_script:
+    - mv conf/postgres.conf conf/sdtp.conf
+  script:
+    - prove -l -v server/test/basic.t
+
 File List Tests - SQLite:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
