@@ -35,8 +35,6 @@ File List Tests - SQLite:
     - mkdir database
   script:
     - prove -l -v server/test/fileList.t
-  needs:
-    - SQLite
 
 File Tests - SQLite:
   stage: test
