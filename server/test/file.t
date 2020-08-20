@@ -93,17 +93,6 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => {'files' 
   ->header_like('SDTP-TransactionID' => qr/.+/);
 
 #
-# Make sure user with 'admin' or 'provider' role get a 400 with missing fields
-#
-$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
-  ->status_is(400)
-  ->header_like('SDTP-TransactionID' => qr/.+/);
-
-$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
-  ->status_is(400)
-  ->header_like('SDTP-TransactionID' => qr/.+/);
-
-#
 # Add valid files and make sure they end up in correct subscriptions
 #
 $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [
@@ -199,5 +188,17 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         }
       ]
     );
+
+#
+# Make sure user with 'admin' or 'provider' role get a 400 with missing fields
+#
+$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
+  ->status_is(400)
+  ->header_like('SDTP-TransactionID' => qr/.+/);
+
+$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
+  ->status_is(400)
+  ->header_like('SDTP-TransactionID' => qr/.+/);
+
 
 done_testing();
