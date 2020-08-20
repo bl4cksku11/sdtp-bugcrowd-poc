@@ -6,6 +6,7 @@ my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { cl
 
 #
 # Dummy call to ensure schema is loaded
+#
 $t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' });
 
 #

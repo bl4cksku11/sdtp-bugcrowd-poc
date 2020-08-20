@@ -7,6 +7,11 @@ require "$FindBin::Bin/../bin/startup.pl";
 my $t = Test::Mojo->new;
 
 #
+# Dummy call to ensure schema is loaded
+#
+$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' });
+
+#
 # Load Test Data
 #
 $t->app->pg->migrations->from_file($FindBin::Bin . '/../../db/test/schema.sql')->migrate();
