@@ -8,7 +8,7 @@ INSERT INTO filetags (fid, tag) VALUES
   (1, 'Type=Browse'),
   (2, 'ESDT=MOD04'),
   (2, 'Collection=6');
-INSERT INTO account (uid, username, role) VALUES
+INSERT INTO account (username, role) VALUES
   ('admin', 'admin'),
   ('provider', 'provider'),
   ('subscriber', 'subscriber');
