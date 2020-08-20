@@ -32,7 +32,7 @@ Basic Tests - Postgres:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   before_script:
-    - mv conf/postgres.conf conf/sdtp.conf
+    - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
     - prove -l -v server/test/basic.t
 
