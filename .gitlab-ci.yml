@@ -8,7 +8,7 @@ workflow:
     - if: $CI_COMMIT_BRANCH
 
 Postgres:
-  stage: test schema
+  stage: test
   services:
     - postgres:12
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
