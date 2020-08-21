@@ -9,8 +9,15 @@ use Time::ParseDate;
 use Time::Seconds;
 use UUID::Tiny ':std';
 use FindBin;
+use Data::Dumper;
 
-plugin 'Config' => { file => '../conf/sdtp.conf' };
+plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
+                     default => {
+                       maxFiles => 10000,
+                       expiration => 15552000,
+                       cleanup => 86400
+                     }
+                   };
 
 #
 # Helper functions for logging with request ID
@@ -38,21 +45,23 @@ if(defined(app->config('database'))){
 }
 
 #
+# Helper function write configuration back to disk for persistence
+#
+helper writeConfig => sub ($c) {
+  open(FH, '>', $FindBin::Bin . '/../conf/sdtp.conf') or die $!;
+  $Data::Dumper::Terse = 1;
+  print FH Dumper($c->config);
+  close(FH);
+};
+
+#
 # Get configuration or populate with defaults
 #
 app->hook(before_server_start => sub ($server, $app) {
   $app->log->info('Checking configuration...');
-  my $maxFiles   = $app->config('maxFiles')   // 10000;
-  my $expiration = $app->config('expiration') // 15638400;
-  my $cleanup    = $app->config('cleanup')    // 86400;
-
-  $app->config({ maxFiles   => $maxFiles });
-  $app->config({ expiration => $expiration });
-  $app->config({ cleanup    => $cleanup });
-
-  $app->log->info('Max file listings:   ' . $maxFiles);
-  $app->log->info('File expiration (s): ' . Time::Seconds->new($expiration)->pretty);
-  $app->log->info('File Cleanup (s):    ' . Time::Seconds->new($cleanup)->pretty);
+  $app->log->info('Max file listings:   ' . $app->config('maxFiles'));
+  $app->log->info('File expiration (s): ' . Time::Seconds->new($app->config('expiration'))->pretty);
+  $app->log->info('File Cleanup (s):    ' . Time::Seconds->new($app->config('cleanup'))->pretty);
   $app->log->info('Configuration check complete');
 });
 
@@ -526,49 +535,86 @@ $admin->get('/config' => sub ($c) {
   $c->render(json => $c->config, status => 200);
 });
 
-$admin->put('/config' => sub ($c) {
-  my $tags = $c->req->params->to_hash;
-  my $restart = \0;
-
-  if(defined($tags->{maxFiles})){
-    $c->logInfo('Updating max file listings to ' . $tags->{maxFiles});
-    $c->config({ maxFiles => $tags->{maxFiles} });
+$admin->put('/config/maxFiles/:max' => [ maxFiles => qr/^\d+$/ ] => sub ($c) {
+  $c->logInfo('Updating max file listings to ' . $c->stash('max'));
+  eval{
+    $c->config({ maxFiles => $c->stash('max') });
+    $c->render(json => { restart => \0 }, 200);
+    $c->writeConfig();
+  };
+  if($@){
+    $c->logError('Failed to write maxFiles configuration: ' . $@);
+    $c->render(text => '', status => 500);
   }
+});
 
-  if(defined($tags->{expiration})){
-    my $seconds = parsedate($tags->{expiration});
-    $c->logInfo('Updating default file expiration to ' . $seconds);
-    $c->config({ expiration => $seconds });
-  }
-
-  if(defined($tags->{cleanup})){
-    my $seconds = parsedate($tags->{cleanup}, NOW => 0);
-    $c->logInfo('Updating cleanup task to ' . $seconds);
-    $c->config({ cleanup => $seconds });
-    $restart = \1;
-  }
-
-  if(defined($tags->{database})){
-    if($tags->{database} eq 'sqlite'){
-      $c->logInfo('Updating DB to sqlite');
-      $c->config({database => 'sqlite'});
-      $restart = \1;
-    }elsif($tags->{database} eq 'postgres'){
-      if(defined($tags->{postgresConnect})){
-        $c->logInfo('Updating to DB to Postgres');
-        $c->config({ postgresConnect => $tags->{postgresConnect} });
-        $restart = \1;
-      }else{
-        $c->logError('Postgres DB selected without a connect string');
-        return $c->render(text => '', status => 400);
-      }
-    }else{
-      $c->logError('Unrecognized DB selection: ' . $tags->{database});
-      return $c->render(text => '', status => 400);
+$admin->put('/config/expiration/:expiration' => sub ($c) {
+  $c->logInfo('Updating default file expiration to ' . $c->stash('expiration'));
+  my ($seconds, $error) = parsedate($c->stash('expiration'));
+  if(defined($seconds)){
+    eval{
+      $c->config({ expiration => $seconds });
+      $c->render(json => { restart => \0 }, 200);
+      $c->writeConfig();
+    };
+    if($@){
+      $c->logError('Failed to write expiration configuration: ' . $@);
+      $c->render(text => '', status => 500);
     }
+  } else {
+    $c->logError('Failed to parse the expiration time: ' . $error);
+    $c->render(text => '', status => 400);
   }
+});
 
-  $c->render(json => { restart => $restart }, status => 200);
+$admin->put('/config/cleanup/:cleanup' => sub ($c) {
+  $c->logInfo('Updating cleanup cycle to ' . $c->stash('cleanup'));
+  my ($seconds, $error) = parsedate($c->stash('cleanup'));
+  if(defined($seconds)){
+    eval{
+      $c->config({ cleanup => $seconds });
+      $c->render(json => { restart => \1 }, 200);
+      $c->writeConfig();
+    };
+    if($@){
+      $c->logError('Failed to write cleanup configuration: ' . $@);
+      $c->render(text => '', status => 500);
+    }
+  } else {
+    $c->logError('Failed to parse cleanup time: ' . $error);
+    $c->render(text => '', status => 400);
+  }
+});
+
+$admin->put('/config/database/sqlite' => sub ($c) {
+  $c->logInfo('Updating DB to sqlite');
+  eval{
+    $c->config({ database => 'sqlite' });
+    $c->render(json => { restart => \1 }, 200);
+    $c->writeConfig();
+  };
+  if($@){
+    $c->logError('Failed to write SQLite configuration: ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+$admin->put('/config/database/postgres' => sub ($c) {
+  if(defined($c->req->params->param('connectString'))){
+    $c->logInfo('Updating DB to Postgres');
+    eval{
+      $c->config({ postgresConnect => $c->req->params->param('connectString') });
+      $c->render(json => { restart => \1 }, 200);
+      $c->writeConfig();
+    };
+    if($@){
+      $c->logError('Failed to write Postgres configuration: ' . $@);
+      $c->render(text => '', status => 500);
+    }
+  } else {
+    $c->logError('Refusing to DB to postgres. No connectString provided');
+    $c->render(text => '', 400);
+  }
 });
 
 app->start;
