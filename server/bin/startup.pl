@@ -62,7 +62,7 @@ helper reloadNGINX => sub ($c) {
     my $file = Mojo::File->new('/nginx/sdtp.conf');
     $file->spurt($c->render_to_string('nginx_configured'));
     my $pidFile = Mojo::File->new('/nginx/nginx.pid');
-    my $pid = $fpidFile->slurp();
+    my $pid = $pidFile->slurp();
     chomp($pid);
     kill 'HUP', $pid;
   }else{
