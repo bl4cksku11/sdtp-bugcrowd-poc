@@ -9,7 +9,6 @@ use Time::ParseDate;
 use Time::Seconds;
 use UUID::Tiny ':std';
 use FindBin;
-use Data::Dumper;
 
 plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                      default => {
@@ -50,8 +49,25 @@ if(defined(app->config('database'))){
 helper writeConfig => sub ($c) {
   open(FH, '>', $FindBin::Bin . '/../conf/sdtp.conf') or die $!;
   $Data::Dumper::Terse = 1;
-  print FH Dumper($c->config);
+  print FH $c->dumper($c->config);
   close(FH);
+};
+
+#
+# Helper function to manage NGINX configurations and reloads
+#
+helper reloadNGINX => sub ($c) {
+  if(-e '/certs/client_ca.pem' && -e '/certs/cert.pem' && -e '/certs/key.pem'){
+    $c->logInfo('All certificates found. Loading production configuration and reloading nginx');
+    my $file = Mojo::File->new('/nginx/sdtp.conf');
+    $file->spurt($app->build_controller->render_to_string('nginx_configured'));
+    my $pidFile = Mojo::File->new('/nginx/nginx.pid');
+    my $pid = $fpidFile->slurp();
+    chomp($pid);
+    kill 'HUP' $pid;
+  }else{
+    $c->logInfo('Not all certificates found. Not reloading nginx');
+  }
 };
 
 #
@@ -129,6 +145,19 @@ app->hook(before_server_start =>sub ($server, $app) {
         $app->log->error('Failed to delete old files: ' . $@);
       }
     });
+  }
+});
+
+#
+# Load default NGINX configuration if none exist yet
+#
+app->hook(before_server_start => sub ($server, $app) {
+  if(! -e '/nginx/sdtp.conf'){
+    $app->log->info('No nginx configuration found. Loading default configuration');
+    my $file = Mojo::File->new('/nginx/sdtp.conf');
+    $file->spurt($app->build_controller->render_to_string('nginx_unconfigured'));
+  }else{
+    $app->log->info('Found nginx configuration. Not loading default');
   }
 });
 
@@ -539,8 +568,8 @@ $admin->put('/config/maxFiles/:max' => [ maxFiles => qr/^\d+$/ ] => sub ($c) {
   $c->logInfo('Updating max file listings to ' . $c->stash('max'));
   eval{
     $c->config({ maxFiles => $c->stash('max') });
-    $c->render(json => { restart => \0 }, 200);
     $c->writeConfig();
+    $c->render(json => { restart => \0 });
   };
   if($@){
     $c->logError('Failed to write maxFiles configuration: ' . $@);
@@ -554,8 +583,8 @@ $admin->put('/config/expiration/:expiration' => sub ($c) {
   if(defined($seconds)){
     eval{
       $c->config({ expiration => $seconds });
-      $c->render(json => { restart => \0 }, 200);
       $c->writeConfig();
+      $c->render(json => { restart => \0 });
     };
     if($@){
       $c->logError('Failed to write expiration configuration: ' . $@);
@@ -573,8 +602,8 @@ $admin->put('/config/cleanup/:cleanup' => sub ($c) {
   if(defined($seconds)){
     eval{
       $c->config({ cleanup => $seconds });
-      $c->render(json => { restart => \1 }, 200);
       $c->writeConfig();
+      $c->render(json => { restart => \1 });
     };
     if($@){
       $c->logError('Failed to write cleanup configuration: ' . $@);
@@ -590,8 +619,8 @@ $admin->put('/config/database/sqlite' => sub ($c) {
   $c->logInfo('Updating DB to sqlite');
   eval{
     $c->config({ database => 'sqlite' });
-    $c->render(json => { restart => \1 }, 200);
     $c->writeConfig();
+    $c->render(json => { restart => \1 });
   };
   if($@){
     $c->logError('Failed to write SQLite configuration: ' . $@);
@@ -604,8 +633,8 @@ $admin->put('/config/database/postgres' => sub ($c) {
     $c->logInfo('Updating DB to Postgres');
     eval{
       $c->config({ postgresConnect => $c->req->params->param('connectString') });
-      $c->render(json => { restart => \1 }, 200);
       $c->writeConfig();
+      $c->render(json => { restart => \1 });
     };
     if($@){
       $c->logError('Failed to write Postgres configuration: ' . $@);
@@ -613,7 +642,43 @@ $admin->put('/config/database/postgres' => sub ($c) {
     }
   } else {
     $c->logError('Refusing to DB to postgres. No connectString provided');
-    $c->render(text => '', 400);
+    $c->render(text => '', status => 400);
+  }
+});
+
+$admin->post('/config/nginx/CA' => sub ($c) {
+  $c->logInfo('Updating nginx accepted Client CA certificate');
+  eval{
+    unless(defined($c->req->upload('ca'))){
+      $c->logError('No CA cert provided');
+      return $c->render(text => '', status => 400);
+    }
+    $c->req->upload('ca')->move_to('/certs/client_ca.pem');
+    $c->reloadNGINX();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to update Client CA cert: ' . $@);
+    $c->render(text => '', status => 400);
+  }
+});
+
+$admin->post('/config/nginx/tls' => sub ($c) {
+  $c->logInfo('Updating nginx TLS certs');
+  eval{
+    unless(defined($c->req->upload('cert')) &&
+           defined($c->req->upload('key'))){
+      $c->logError('Either cert or key not provied');
+      return $c->render(text => '', status => 400);
+    }
+    $c->req->upload('cert')->move_to('/certs/cert.pem');
+    $c->req->upload('key')->move_to('/certs/key.pem');
+    $c->reloadNGINX();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to update TLS certs: ' . $@);
+    $c->render(text => '', status => 400);
   }
 });
 
@@ -623,4 +688,120 @@ __DATA__
 
 @@ not_found.html.ep
 
-# This line is to force empty not_found template above it
+@@ nginx_unconfigured.html.ep
+user              nginx;
+worker_processes  auto;
+
+error_log  /dev/stderr warn;
+pid        /etc/nginx/nginx.pid;
+
+daemon     off;
+
+events {
+  worker_connections  1024;
+}
+
+
+http {
+  include       /etc/nginx/mime.types;
+  default_type  application/octet-stream;
+
+  client_max_body_size    100M;
+  client_body_buffer_size 100M;
+
+  log_format  main  '[$request_id] $remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent" "$http_x_forwarded_for"';
+
+  access_log  /dev/stdout  main;
+
+  sendfile                on;
+  keepalive_timeout       65;
+
+  server_tokens           off;
+
+  map $ssl_client_verify $cert_uid {
+    default "";
+    SUCCESS $ssl_client_s_dn;
+  }
+
+  server{
+    listen      80 default_server;
+    listen [::]:80 default_server;
+    server_name    _;
+
+    location /{
+      proxy_set_header Request-ID $request_id;
+      proxy_pass http://sdtp:8080;
+    }
+}
+
+@@ nginx_configured.html.ep
+user              nginx;
+worker_processes  auto;
+
+error_log  /dev/stderr warn;
+pid        /etc/nginx/nginx.pid;
+
+daemon     off;
+
+events {
+  worker_connections  1024;
+}
+
+
+http {
+  include       /etc/nginx/mime.types;
+  default_type  application/octet-stream;
+
+  client_max_body_size    100M;
+  client_body_buffer_size 100M;
+
+  log_format  main  '[$request_id] $remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent" "$http_x_forwarded_for"';
+
+  access_log  /dev/stdout  main;
+
+  sendfile                on;
+  keepalive_timeout       65;
+
+  server_tokens           off;
+
+  map $ssl_client_verify $cert_uid {
+    default "";
+    SUCCESS $ssl_client_s_dn;
+  }
+
+  server{
+    listen      80 default_server;
+    listen [::]:80 default_server;
+    server_name    _;
+
+    location /{
+      return 301 https://$host$request_uri;
+    }
+  }
+
+  server {
+    listen      443 ssl;
+    listen [::]:443 ssl;
+
+    ssl_certificate        /etc/nginx/certs/cert.pem;
+    ssl_certificate_key    /etc/nginx/certs/key.pem;
+    ssl_client_certificate /etc/nginx/certs/client_ca.pem;
+
+    ssl_verify_client      optional;
+
+    location / {
+      proxy_set_header Cert-UID   "$cert_uid";
+      proxy_set_header Request-ID "$request_id";
+      proxy_pass http://sdtp:8080;
+    }
+
+    location /data {
+      root /mnt;
+      internal;
+    }
+  }
+}
