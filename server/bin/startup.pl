@@ -60,7 +60,7 @@ helper reloadNGINX => sub ($c) {
   if(-e '/certs/client_ca.pem' && -e '/certs/cert.pem' && -e '/certs/key.pem'){
     $c->logInfo('All certificates found. Loading production configuration and reloading nginx');
     my $file = Mojo::File->new('/nginx/sdtp.conf');
-    $file->spurt($app->build_controller->render_to_string('nginx_configured'));
+    $file->spurt($c->render_to_string('nginx_configured'));
     my $pidFile = Mojo::File->new('/nginx/nginx.pid');
     my $pid = $fpidFile->slurp();
     chomp($pid);
