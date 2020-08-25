@@ -646,7 +646,7 @@ $admin->put('/config/database/postgres' => sub ($c) {
   }
 });
 
-$admin->post('/config/nginx/CA' => sub ($c) {
+$admin->post('/config/nginx/ca' => sub ($c) {
   $c->logInfo('Updating nginx accepted Client CA certificate');
   eval{
     unless(defined($c->req->upload('ca'))){
