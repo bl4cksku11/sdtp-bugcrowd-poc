@@ -64,7 +64,7 @@ helper reloadNGINX => sub ($c) {
     my $pidFile = Mojo::File->new('/nginx/nginx.pid');
     my $pid = $fpidFile->slurp();
     chomp($pid);
-    kill 'HUP' $pid;
+    kill 'HUP', $pid;
   }else{
     $c->logInfo('Not all certificates found. Not reloading nginx');
   }
