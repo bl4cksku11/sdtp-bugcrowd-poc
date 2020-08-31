@@ -720,11 +720,6 @@ http {
 
   server_tokens           off;
 
-  map $ssl_client_verify $cert_uid {
-    default "";
-    SUCCESS $ssl_client_s_dn;
-  }
-
   server{
     listen      80 default_server;
     listen [::]:80 default_server;
@@ -734,6 +729,7 @@ http {
       proxy_set_header Request-ID $request_id;
       proxy_pass http://sdtp:8080;
     }
+  }
 }
 
 @@ nginx_configured.html.ep
