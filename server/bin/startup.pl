@@ -706,6 +706,8 @@ http {
   include       /etc/nginx/mime.types;
   default_type  application/octet-stream;
 
+  resolver 127.0.0.11;
+
   client_max_body_size    100M;
   client_body_buffer_size 100M;
 
@@ -727,7 +729,8 @@ http {
 
     location /{
       proxy_set_header Request-ID $request_id;
-      proxy_pass http://sdtp:8080;
+      set $upstream "sdtp";
+      proxy_pass http://$upstream:8080;
     }
   }
 }
