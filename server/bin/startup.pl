@@ -31,13 +31,19 @@ helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('req
 #
 # Helper functions for accessing DB
 #
-if(defined(app->config('database'))){
-  if(app->config('database') eq 'sqlite') {
-    helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
-  }elsif(app->config('database') eq 'postgres') {
-    helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+sub defineDB {
+  if(defined(app->config('database'))){
+    if(app->config('database') eq 'sqlite'){
+      helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
+      return 1;
+    }elsif(app->config('database') eq 'postgres'){
+      helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+      return 1;
+    }
   }
+  return 0;
 }
+
 
 #
 # Helper function write configuration back to disk for persistence
@@ -75,6 +81,7 @@ app->hook(before_server_start => sub ($server, $app) {
   $app->log->info('File expiration (s): ' . Time::Seconds->new($app->config('expiration'))->pretty);
   $app->log->info('File Cleanup (s):    ' . Time::Seconds->new($app->config('cleanup'))->pretty);
   $app->log->info('Configuration check complete');
+  defineDB();
 });
 
 #
@@ -157,7 +164,23 @@ app->hook(before_server_start => sub ($server, $app) {
                            cleanup => 86400
                          }
                        };
-    # TODO: Check DB connection and at least one admin user and disable unauthenticated
+    if($app->config('allowUnauthenticated') == 1){
+      if(defineDB()){
+        $app->log->info('Database defined. Checking if admin account(s) exist');
+        my $result = $app->pg->db->select('account', 'count(*)', { role => 'admin' })->text;
+        chomp($result);
+        if($result >= 1){
+          $app->log->info('At least one admin account exists. Disabling unauthenticated access');
+          $app->config({ allowUnauthenticated => 0 });
+          $app->config({ enablePublic => 1 });
+          $app->writeConfig();
+        }else{
+          $app->log->info('No admin accounts. Keeping settings as is');
+        }
+      }else{
+        $app->log->info('DB still not configured. Leaving unauthenticated enabled');
+      }
+    }
   });
 });
 
@@ -621,7 +644,7 @@ $admin->put('/config/database/sqlite' => sub ($c) {
   $c->logInfo('Updating DB to sqlite');
   eval{
     $c->config({ database => 'sqlite' });
-    helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
+    defineDB();
     my $pg = $c->pg;
     die 'Unable to connect to database' unless $pg->db->ping;
     $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
@@ -642,7 +665,7 @@ $admin->put('/config/database/postgres' => sub ($c) {
     $c->logInfo('Updating DB to Postgres');
     eval{
       $c->config({ postgresConnect => $c->req->params->param('connectString') });
-      helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+      defineDB();
       my $pg = $c->pg;
       die 'Unable to connect to database' unless $pg->db->ping;
       $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
