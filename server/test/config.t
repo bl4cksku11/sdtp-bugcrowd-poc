@@ -91,4 +91,67 @@ $t->post_ok('/sdtp/v1/config/nginx/tls' => { 'Cert-UID' => 'provider' })
 $t->post_ok('/sdtp/v1/config/nginx/tls' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
+#
+# Get Configuration
+#
+
+$t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    {
+      "allowUnauthenticated" => 0,
+      "cleanup"              => 86400,
+      "database"             => "sqlite",
+      "enablePublic"         => 1,
+      "expiration"           => 15638400,
+      "maxFiles"             => 10000
+    }
+  );
+
+#
+# Change config settings
+#
+
+$t->put_ok('/sdtp/v1/config/maxFiles/100' => { 'Cert-UID' => 'admin' })
+  ->status_is(200);
+
+$t->put_ok('/sdtp/v1/config/expiration/100' => { 'Cert-UID' => 'admin' })
+  ->status_is(200);
+
+$t->put_ok('/sdtp/v1/config/cleanup/100' => { 'Cert-UID' => 'admin' })
+  ->status_is(200);
+
+#
+# Check updated config settings
+#
+$t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    {
+      "allowUnauthenticated" => 0,
+      "cleanup"              => 100,
+      "database"             => "sqlite",
+      "enablePublic"         => 1,
+      "expiration"           => 100,
+      "maxFiles"             => 100
+    }
+  );
+
+#
+# Start new instance and make sure configurations have survived restart
+#
+my $t2 = Test::Mojo->new;
+$t2->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
+  ->status_is(200)
+  ->json_is(
+    {
+      "allowUnauthenticated" => 0,
+      "cleanup"              => 100,
+      "database"             => "sqlite",
+      "enablePublic"         => 1,
+      "expiration"           => 100,
+      "maxFiles"             => 100
+    }
+  );
+
 done_testing();

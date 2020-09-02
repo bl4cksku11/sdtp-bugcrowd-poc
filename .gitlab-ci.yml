@@ -112,7 +112,7 @@ Admin Tests - Postgres:
   script:
     - prove -l -v server/test/admin.t
 
-Config Tests - Postgres:
+Config Tests - SQLite:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
   before_script:
