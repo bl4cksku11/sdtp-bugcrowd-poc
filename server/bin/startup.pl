@@ -596,41 +596,29 @@ $admin->put('/config/maxFiles/:max' => [ maxFiles => qr/^\d+$/ ] => sub ($c) {
   }
 });
 
-$admin->put('/config/expiration/:expiration' => sub ($c) {
+$admin->put('/config/expiration/:expiration' => [ expiration => qr/^\d+$/ ] => sub ($c) {
   $c->logInfo('Updating default file expiration to ' . $c->stash('expiration'));
-  my ($seconds, $error) = parsedate($c->stash('expiration'));
-  if(defined($seconds)){
-    eval{
-      $c->config({ expiration => $seconds });
-      $c->writeConfig();
-      $c->render(json => { restart => \0 });
-    };
-    if($@){
-      $c->logError('Failed to write expiration configuration: ' . $@);
-      $c->render(text => '', status => 500);
-    }
-  } else {
-    $c->logError('Failed to parse the expiration time: ' . $error);
-    $c->render(text => '', status => 400);
+  eval{
+    $c->config({ expiration => $c->stash('expiration') });
+    $c->writeConfig();
+    $c->render(json => { restart => \0 });
+  };
+  if($@){
+    $c->logError('Failed to write expiration configuration: ' . $@);
+    $c->render(text => '', status => 500);
   }
 });
 
-$admin->put('/config/cleanup/:cleanup' => sub ($c) {
+$admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/^\d+$/ ] => sub ($c) {
   $c->logInfo('Updating cleanup cycle to ' . $c->stash('cleanup'));
-  my ($seconds, $error) = parsedate($c->stash('cleanup'));
-  if(defined($seconds)){
-    eval{
-      $c->config({ cleanup => $seconds });
-      $c->writeConfig();
-      $c->render(json => { restart => \1 });
-    };
-    if($@){
-      $c->logError('Failed to write cleanup configuration: ' . $@);
-      $c->render(text => '', status => 500);
-    }
-  } else {
-    $c->logError('Failed to parse cleanup time: ' . $error);
-    $c->render(text => '', status => 400);
+  eval{
+    $c->config({ cleanup => $c->stash('cleanup') });
+    $c->writeConfig();
+    $c->render(json => { restart => \1 });
+  };
+  if($@){
+    $c->logError('Failed to write cleanup configuration: ' . $@);
+    $c->render(text => '', status => 500);
   }
 });
 
