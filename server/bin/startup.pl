@@ -578,7 +578,7 @@ $admin->get('/config' => sub ($c) {
   $c->render(json => $c->config, status => 200);
 });
 
-$admin->put('/config/maxFiles/:max' => [ maxFiles => qr/^\d+$/ ] => sub ($c) {
+$admin->put('/config/maxFiles/:max' => [ maxFiles => qr/\d+/ ] => sub ($c) {
   $c->logInfo('Updating max file listings to ' . $c->stash('max'));
   eval{
     $c->config({ maxFiles => $c->stash('max') });
@@ -591,7 +591,7 @@ $admin->put('/config/maxFiles/:max' => [ maxFiles => qr/^\d+$/ ] => sub ($c) {
   }
 });
 
-$admin->put('/config/expiration/:expiration' => [ expiration => qr/^\d+$/ ] => sub ($c) {
+$admin->put('/config/expiration/:expiration' => [ expiration => qr/\d+/ ] => sub ($c) {
   $c->logInfo('Updating default file expiration to ' . $c->stash('expiration'));
   eval{
     $c->config({ expiration => $c->stash('expiration') });
@@ -604,7 +604,7 @@ $admin->put('/config/expiration/:expiration' => [ expiration => qr/^\d+$/ ] => s
   }
 });
 
-$admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/^\d+$/ ] => sub ($c) {
+$admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/\d+/ ] => sub ($c) {
   $c->logInfo('Updating cleanup cycle to ' . $c->stash('cleanup'));
   eval{
     $c->config({ cleanup => $c->stash('cleanup') });
