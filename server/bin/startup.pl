@@ -14,7 +14,9 @@ plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                      default => {
                        maxFiles => 10000,
                        expiration => 15552000,
-                       cleanup => 86400
+                       cleanup => 86400,
+                       enablePublic => 1,
+                       allowUnauthenticated => 0
                      }
                    };
 
@@ -25,12 +27,6 @@ helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('req
 helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logWarn  => sub ($c, $message) { $c->app->log->warn ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
-
-#
-# Global behavior settings
-#
-my $enablePublic = 1;          # Enable the Public
-my $allowUnauthenticated = 0;
 
 #
 # Helper functions for accessing DB
@@ -88,8 +84,8 @@ app->hook(before_server_start => sub ($server, $app) {
   if(!defined($app->config('database'))){
     $app->log->warn('Database not configured. Disabling public interface and allowing unauthenticated configuration');
     $app->log->warn('Please initialize SDTP immediately');
-    $enablePublic = 0;
-    $allowUnauthenticated = 1;
+    $app->config({ enablePublic => 0 });
+    $app->config({ allowUnauthenticated => 1 });
     return;
   }
 });
@@ -153,9 +149,7 @@ app->hook(before_server_start =>sub ($server, $app) {
 #
 app->hook(before_server_start => sub ($server, $app) {
   $app->log->info('Registering reload task...');
-  Mojo::IOLoop->recurring(1 => sub ($loop) {
-    $app->log->debug('Cleanup: ' . $app->config('cleanup'));
-    $app->log->info('Reloading configuration');
+  Mojo::IOLoop->recurring(10 => sub ($loop) {
     plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                          default => {
                            maxFiles => 10000,
@@ -163,6 +157,7 @@ app->hook(before_server_start => sub ($server, $app) {
                            cleanup => 86400
                          }
                        };
+    # TODO: Check DB connection and at least one admin user and disable unauthenticated
   });
 });
 
@@ -273,7 +268,7 @@ my $auth = $all->under('/' => sub ($c) {
     $c->logInfo('User Authentication set to ' . $c->stash('username'));
     return 1;
   }
-  if($allowUnauthenticated){
+  if($c->config('allowUnauthenticated')){
     $c->logInfo('WARNING: System *NOT* configured. Allowing unauthenticated access');
     return 1;
   }
@@ -286,7 +281,7 @@ my $auth = $all->under('/' => sub ($c) {
 #
 
 my $public = $auth->under('/' => sub ($c) {
-  if($enablePublic){
+  if($c->config('enablePublic')){
     return 1;
   }
   $c->render(text => '', status => 404);
@@ -463,7 +458,7 @@ $public->put('/files' => sub ($c) {
 #
 my $admin = $auth->under('/' => sub ($c){
   # Bypass authorization if not configured
-  if($allowUnauthenticated) {
+  if($c->config('allowUnauthenticated')) {
     return 1;
   }
   # Check authorization
@@ -626,8 +621,15 @@ $admin->put('/config/database/sqlite' => sub ($c) {
   $c->logInfo('Updating DB to sqlite');
   eval{
     $c->config({ database => 'sqlite' });
+    helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
+    my $pg = $c->pg;
+    die 'Unable to connect to database' unless $pg->db->ping;
+    $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+    $c->logInfo('Current DB version: ' . $pg->migrations->active);
+    $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
+    $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
     $c->writeConfig();
-    $c->render(json => { restart => \1 });
+    $c->render(text => '', status => 204);
   };
   if($@){
     $c->logError('Failed to write SQLite configuration: ' . $@);
@@ -640,8 +642,15 @@ $admin->put('/config/database/postgres' => sub ($c) {
     $c->logInfo('Updating DB to Postgres');
     eval{
       $c->config({ postgresConnect => $c->req->params->param('connectString') });
+      helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+      my $pg = $c->pg;
+      die 'Unable to connect to database' unless $pg->db->ping;
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+      $c->logInfo('Current DB version: ' . $pg->migrations->active);
+      $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
+      $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
       $c->writeConfig();
-      $c->render(json => { restart => \1 });
+      $c->render(text => '', status=> 204);
     };
     if($@){
       $c->logError('Failed to write Postgres configuration: ' . $@);
