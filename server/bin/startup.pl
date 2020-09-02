@@ -133,9 +133,9 @@ app->hook(before_server_start => sub ($server, $app) {
 # Setup Database cleanup
 #
 app->hook(before_server_start =>sub ($server, $app) {
-  if(defined($app->config('database'))){
-    $app->log->info('Registering up cleanup task...');
-    Mojo::IOLoop->recurring($app->config('cleanup') => sub {
+  $app->log->info('Registering up cleanup task...');
+  Mojo::IOLoop->recurring($app->config('cleanup') => sub {
+    if(defined($app->config('database'))){
       $app->log->info('Cleaning up all files before ' . time());
       eval{
         my $db = $app->pg->db;
@@ -144,9 +144,28 @@ app->hook(before_server_start =>sub ($server, $app) {
       if($@){
         $app->log->error('Failed to delete old files: ' . $@);
       }
-    });
-  }
+    }
+  });
 });
+
+#
+# Setup Config reload
+#
+app->hook(before_server_start => sub ($server, $app) {
+  $app->log->info('Registering reload task...');
+  Mojo::IOLoop->recurring(1 => sub ($loop) {
+    $app->log->debug('Cleanup: ' . $app->config('cleanup'));
+    $app->log->info('Reloading configuration');
+    plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
+                         default => {
+                           maxFiles => 10000,
+                           expiration => 15552000,
+                           cleanup => 86400
+                         }
+                       };
+  });
+});
+
 
 #
 # Load default NGINX configuration if none exist yet
