@@ -126,16 +126,11 @@ $t->put_ok('/sdtp/v1/config/cleanup/100' => { 'Cert-UID' => 'admin' })
 #
 $t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
-  ->json_is(
-    {
-      "allowUnauthenticated" => 0,
-      "cleanup"              => 100,
-      "database"             => "sqlite",
-      "enablePublic"         => 1,
-      "expiration"           => 100,
-      "maxFiles"             => 100
-    }
-  );
+  ->json_is('/allowUnauthenticated' => 0)
+  ->json_is('/cleanup'              => 100)
+  ->json_is('/enablePublic'         => 1)
+  ->json_is('/expiration'           => 100)
+  ->json_is('/maxFiles'             => 100);
 
 #
 # Start new instance and make sure configurations have survived restart
@@ -143,15 +138,10 @@ $t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
 my $t2 = Test::Mojo->new;
 $t2->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
-  ->json_is(
-    {
-      "allowUnauthenticated" => 0,
-      "cleanup"              => 100,
-      "database"             => "sqlite",
-      "enablePublic"         => 1,
-      "expiration"           => 100,
-      "maxFiles"             => 100
-    }
-  );
+  ->json_is('/allowUnauthenticated' => 0)
+  ->json_is('/cleanup'              => 100)
+  ->json_is('/enablePublic'         => 1)
+  ->json_is('/expiration'           => 100)
+  ->json_is('/maxFiles'             => 100);
 
 done_testing();
