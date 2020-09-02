@@ -97,16 +97,11 @@ $t->post_ok('/sdtp/v1/config/nginx/tls' => { 'Cert-UID' => 'subscriber' })
 
 $t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
-  ->json_is(
-    {
-      "allowUnauthenticated" => 0,
-      "cleanup"              => 86400,
-      "database"             => "sqlite",
-      "enablePublic"         => 1,
-      "expiration"           => 15638400,
-      "maxFiles"             => 10000
-    }
-  );
+  ->json_is('/allowUnauthenticated' => 0)
+  ->json_is('/cleanup'              => 86400)
+  ->json_is('/enablePublic'         => 1)
+  ->json_is('/expiration'           => 15638400)
+  ->json_is('/maxFiles'             => 10000);
 
 #
 # Change config settings
