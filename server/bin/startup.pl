@@ -164,6 +164,15 @@ app->hook(before_server_start => sub ($server, $app) {
                            cleanup => 86400
                          }
                        };
+    if($app->config('enablePublic') == 1) {
+      if(defineDB()){
+        $app->log->info('DB information defined. Enabling public interface.');
+        $app->config({ enablePublic => 1 });
+        $app->writeConfig();
+      }else{
+        $app->log->info('No DB defined. Leaving public interface inaccessible');
+      }
+    }
     if($app->config('allowUnauthenticated') == 1){
       if(defineDB()){
         $app->log->info('Database defined. Checking if admin account(s) exist');
@@ -172,7 +181,6 @@ app->hook(before_server_start => sub ($server, $app) {
         if($result >= 1){
           $app->log->info('At least one admin account exists. Disabling unauthenticated access');
           $app->config({ allowUnauthenticated => 0 });
-          $app->config({ enablePublic => 1 });
           $app->writeConfig();
         }else{
           $app->log->info('No admin accounts. Keeping settings as is');
@@ -606,7 +614,7 @@ $admin->put('/config/maxFiles/:max' => [ maxFiles => qr/\d+/ ] => sub ($c) {
   eval{
     $c->config({ maxFiles => $c->stash('max') });
     $c->writeConfig();
-    $c->render(json => { restart => \0 });
+    $c->render(text => '', status => 204);
   };
   if($@){
     $c->logError('Failed to write maxFiles configuration: ' . $@);
@@ -619,7 +627,7 @@ $admin->put('/config/expiration/:expiration' => [ expiration => qr/\d+/ ] => sub
   eval{
     $c->config({ expiration => $c->stash('expiration') });
     $c->writeConfig();
-    $c->render(json => { restart => \0 });
+    $c->render(text => '', status => 204);
   };
   if($@){
     $c->logError('Failed to write expiration configuration: ' . $@);
@@ -632,7 +640,7 @@ $admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/\d+/ ] => sub ($c) {
   eval{
     $c->config({ cleanup => $c->stash('cleanup') });
     $c->writeConfig();
-    $c->render(json => { restart => \1 });
+    $c->render(text => '', status => 204);
   };
   if($@){
     $c->logError('Failed to write cleanup configuration: ' . $@);
