@@ -108,13 +108,13 @@ $t->get_ok('/sdtp/v1/config' => { 'Cert-UID' => 'admin' })
 #
 
 $t->put_ok('/sdtp/v1/config/maxFiles/100' => { 'Cert-UID' => 'admin' })
-  ->status_is(200);
+  ->status_is(204);
 
 $t->put_ok('/sdtp/v1/config/expiration/100' => { 'Cert-UID' => 'admin' })
-  ->status_is(200);
+  ->status_is(204);
 
 $t->put_ok('/sdtp/v1/config/cleanup/100' => { 'Cert-UID' => 'admin' })
-  ->status_is(200);
+  ->status_is(204);
 
 #
 # Check updated config settings

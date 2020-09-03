@@ -164,7 +164,7 @@ app->hook(before_server_start => sub ($server, $app) {
                            cleanup => 86400
                          }
                        };
-    if($app->config('enablePublic') == 1) {
+    if($app->config('enablePublic') == 0) {
       if(defineDB()){
         $app->log->info('DB information defined. Enabling public interface.');
         $app->config({ enablePublic => 1 });
