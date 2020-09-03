@@ -59,7 +59,7 @@ helper writeConfig => sub ($c) {
 # Helper function to manage NGINX configurations and reloads
 #
 helper reloadNGINX => sub ($c) {
-  if(-e '/certs/client_ca.pem' && -e '/certs/cert.pem' && -e '/certs/key.pem'){
+  if(-e '/nginx/client_ca.pem' && -e '/nginx/cert.pem' && -e '/nginx/key.pem'){
     $c->logInfo('All certificates found. Loading production configuration and reloading nginx');
     my $file = Mojo::File->new('/nginx/sdtp.conf');
     $file->spurt($c->render_to_string('nginx_configured'));
@@ -170,26 +170,26 @@ app->hook(before_server_start => sub ($server, $app) {
         $app->config({ enablePublic => 1 });
         $app->writeConfig();
       }else{
-        $app->log->info('No DB defined. Leaving public interface inaccessible');
+        $app->log->debug('No DB defined. Leaving public interface inaccessible');
       }
     }
     if($app->config('allowUnauthenticated') == 1){
       if(defineDB()){
-        $app->log->info('Database defined. Checking if admin account(s) exist');
+        $app->log->debug('Database defined. Checking if admin account(s) exist');
         my $result = $app->pg->db->select('account', 'count(*)', { role => 'admin' })->text;
         chomp($result);
         if($result >= 1){
-          $app->log->info('At least one admin account exists. Checking if certs exist');
+          $app->log->debug('At least one admin account exists. Checking if certs exist');
           if(-e '/nginx/cert.pem' && -e '/nginx/key.pem' && -e '/nginx/client_ca.pem'){
-            $app->log->info('Certs exist. Disabling unauthenticated access');
+            $app->log->info('Certs exist. At least one admin account exists. Disabling unauthenticated access');
             $app->config({ allowUnauthenticated => 0 });
             $app->writeConfig();
           }
         }else{
-          $app->log->info('No admin accounts. Keeping settings as is');
+          $app->log->debug('No admin accounts. Keeping settings as is');
         }
       }else{
-        $app->log->info('DB still not configured. Leaving unauthenticated enabled');
+        $app->log->debug('DB still not configured. Leaving unauthenticated enabled');
       }
     }
   });
