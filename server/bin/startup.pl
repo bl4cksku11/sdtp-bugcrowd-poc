@@ -179,9 +179,12 @@ app->hook(before_server_start => sub ($server, $app) {
         my $result = $app->pg->db->select('account', 'count(*)', { role => 'admin' })->text;
         chomp($result);
         if($result >= 1){
-          $app->log->info('At least one admin account exists. Disabling unauthenticated access');
-          $app->config({ allowUnauthenticated => 0 });
-          $app->writeConfig();
+          $app->log->info('At least one admin account exists. Checking if certs exist');
+          if(-e '/nginx/cert.pem' && -e '/nginx/key.pem' && -e '/nginx/client_ca.pem'){
+            $app->log->info('Certs exist. Disabling unauthenticated access');
+            $app->config({ allowUnauthenticated => 0 });
+            $app->writeConfig();
+          }
         }else{
           $app->log->info('No admin accounts. Keeping settings as is');
         }
@@ -700,7 +703,7 @@ $admin->post('/config/nginx/ca' => sub ($c) {
       $c->logError('No CA cert provided');
       return $c->render(text => '', status => 400);
     }
-    $c->req->upload('ca')->move_to('/certs/client_ca.pem');
+    $c->req->upload('ca')->move_to('/nginx/client_ca.pem');
     $c->reloadNGINX();
     $c->render(text => '', status => 204);
   };
@@ -718,8 +721,8 @@ $admin->post('/config/nginx/tls' => sub ($c) {
       $c->logError('Either cert or key not provied');
       return $c->render(text => '', status => 400);
     }
-    $c->req->upload('cert')->move_to('/certs/cert.pem');
-    $c->req->upload('key')->move_to('/certs/key.pem');
+    $c->req->upload('cert')->move_to('/nginx/cert.pem');
+    $c->req->upload('key')->move_to('/nginx/key.pem');
     $c->reloadNGINX();
     $c->render(text => '', status => 204);
   };
@@ -833,9 +836,9 @@ http {
     listen      443 ssl;
     listen [::]:443 ssl;
 
-    ssl_certificate        /etc/nginx/certs/cert.pem;
-    ssl_certificate_key    /etc/nginx/certs/key.pem;
-    ssl_client_certificate /etc/nginx/certs/client_ca.pem;
+    ssl_certificate        /etc/nginx/cert.pem;
+    ssl_certificate_key    /etc/nginx/key.pem;
+    ssl_client_certificate /etc/nginx/client_ca.pem;
 
     ssl_verify_client      optional;
 
