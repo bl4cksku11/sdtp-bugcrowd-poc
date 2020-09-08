@@ -528,7 +528,7 @@ $admin->get('/accounts' => sub ($c) {
   }
 });
 
-$admin->delete('/accounts/:username' => sub ($c){
+$admin->delete('/accounts/*username' => sub ($c){
   eval{
     $c->pg->db->delete('account', { username => $c->param('username') });
     return $c->render(text => '', status => 204);
@@ -539,7 +539,7 @@ $admin->delete('/accounts/:username' => sub ($c){
   }
 });
 
-$admin->put('/accounts/:username' => sub ($c){
+$admin->put('/accounts/*username' => sub ($c){
   eval{
     $c->pg->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
     $c->render(text => '', status => 204);
@@ -550,7 +550,7 @@ $admin->put('/accounts/:username' => sub ($c){
   }
 });
 
-$admin->get('/accounts/:username/subscriptions' => sub ($c){
+$admin->get('/accounts/*username/subscriptions' => sub ($c){
   eval{
     my $result = $c->pg->db->select( [ 'account', 'subscription' ],
                                      [ 'tag', 'sid' ],
@@ -577,7 +577,7 @@ $admin->get('/accounts/:username/subscriptions' => sub ($c){
   }
 });
 
-$admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/accounts/*username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
     return $c->render(text => '', status => 204);
@@ -588,7 +588,7 @@ $admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{
   }
 });
 
-$admin->put('/accounts/:username/subscriptions' => sub ($c) {
+$admin->put('/accounts/*username/subscriptions' => sub ($c) {
   eval{
     my $db = $c->pg->db;
     my $uid = $db->select('account', ['uid'], { username => $c->param('username') })->text;
