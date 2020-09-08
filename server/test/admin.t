@@ -81,7 +81,7 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 #
 # Make sure you can delete an account
 #
-$t->delete_ok('/sdtp/v1/accounts/c3Vic2NyaWJlcg' => { 'Cert-UID' => 'admin' })
+$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' } => form => { username => 'subscriber' })
   ->status_is(204);
 
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
@@ -102,13 +102,13 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 #
 # Make sure you can't create an account with bad role
 #
-$t->put_ok('/sdtp/v1/accounts/YmxhaA' => { 'Cert-UID' => 'admin' } => form => { 'role' => 'blah' })
+$t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' } => form => { username => 'blah', 'role' => 'blah' })
   ->status_is(400);
 
 #
 # Make sure you can create an account
 #
-$t->put_ok('/sdtp/v1/accounts/YmxhaA' => { 'Cert-UID' => 'admin' } => form => { 'role' => 'subscriber' })
+$t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' } => form => { username => 'blah', 'role' => 'subscriber' })
   ->status_is(204);
 
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
@@ -133,7 +133,7 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 #
 # Make sure you can get subscriptions
 #
-$t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'admin' })
+$t->get_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'admin' } => form => { username => 'admin' })
   ->status_is(200)
   ->json_is(
     {
@@ -144,20 +144,20 @@ $t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'admin' 
 #
 # Make sure you can delete subscriptions
 #
-$t->delete_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'admin' })
+$t->delete_ok('/sdtp/v1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'admin' })
   ->status_is(204);
 
-$t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'admin' })
+$t->get_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'admin' } => form => { username => 'admin' })
   ->status_is(200)
   ->json_is({});
 
 #
 # Make sure you can create subscriptions
 #
-$t->put_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'admin' } => form => { 'key' => 'value', 'otherKey' => 'otherValue' })
+$t->put_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'admin' } => form => { username => 'admin', key => 'value', otherKey => 'otherValue' })
   ->status_is(204);
 
-$t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'admin' })
+$t->get_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'admin' } => form => { username => 'admin' })
   ->status_is(200)
   ->content_like(qr/{"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}":/);
 
