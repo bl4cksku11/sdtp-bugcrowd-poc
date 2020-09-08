@@ -9,6 +9,7 @@ use Time::ParseDate;
 use Time::Seconds;
 use UUID::Tiny ':std';
 use FindBin;
+use MIME::Base64 qw(decode_base64url);
 
 plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                      default => {
@@ -528,34 +529,37 @@ $admin->get('/accounts' => sub ($c) {
   }
 });
 
-$admin->delete('/accounts/*username' => sub ($c){
+$admin->delete('/accounts/:username' => sub ($c){
+  my $username = decode_base64url($c->param('username'));
   eval{
-    $c->pg->db->delete('account', { username => $c->param('username') });
+    $c->pg->db->delete('account', { username => $username });
     return $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting ' . $c->param('username') . ' as requested by ' . $c->stash('username') . ': ' . $@);
+    $c->logError('Error deleting ' . $c->param('username') . '(' . $username . ') as requested by ' . $c->stash('username') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->put('/accounts/*username' => sub ($c){
+$admin->put('/accounts/:username' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
+  my $username = decode_base64url($c->param('username'));
   eval{
-    $c->pg->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
+    $c->pg->db->insert('account', { username => $username, role => $c->req->param('role') });
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error creating account ' . $c->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
+    $c->logError('Error creating account ' . $c->param('username') . '(' . $username . ') with role ' . $c->req->param('role') . ': ' . $@);
     $c->render(text => '', status => 400);
   }
 });
 
-$admin->get('/accounts/*username/subscriptions' => sub ($c){
+$admin->get('/accounts/:username/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
+  my $username = decode_base64url($c->param('username'));
   eval{
     my $result = $c->pg->db->select( [ 'account', 'subscription' ],
                                      [ 'tag', 'sid' ],
                                      {
-                                       'account.username' => $c->param('username'),
+                                       'account.username' => $username,
                                        'account.uid' =>  { -ident => 'subscription.uid' }
                                      }
                                    );
@@ -572,12 +576,12 @@ $admin->get('/accounts/*username/subscriptions' => sub ($c){
     return $c->render(json => \%subscriptions, status => 200);
   };
   if($@){
-    $c->logError('Error getting subscriptions for account ' . $c->param('username') . ': ' . $@);
+    $c->logError('Error getting subscriptions for account ' . $c->param('username') . '('. $username . '): ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->delete('/accounts/*username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/accounts/:username/subscriptions/:sid' => [ username => qr/[a-zA-Z0-9_-]+/, sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
     return $c->render(text => '', status => 204);
@@ -588,10 +592,11 @@ $admin->delete('/accounts/*username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{
   }
 });
 
-$admin->put('/accounts/*username/subscriptions' => sub ($c) {
+$admin->put('/accounts/:username/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c) {
+  my $username = decode_base64url($c->param('username'));
   eval{
     my $db = $c->pg->db;
-    my $uid = $db->select('account', ['uid'], { username => $c->param('username') })->text;
+    my $uid = $db->select('account', ['uid'], { username => $username })->text;
     chomp($uid);
     my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
@@ -603,7 +608,7 @@ $admin->put('/accounts/*username/subscriptions' => sub ($c) {
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error adding subscriptions for ' . $c->param('username') . ': ' . $@);
+    $c->logError('Error adding subscriptions for ' . $c->param('username') . '(' . $username . '): ' . $@);
     $c->render(text => '', status => 400);
   }
 });
