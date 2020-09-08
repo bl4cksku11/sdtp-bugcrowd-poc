@@ -26,34 +26,34 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' })
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/YWRtaW4' => { 'Cert-UID' => 'provider' })
+$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' } => form => { username => 'admin' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/YWRtaW4' => { 'Cert-UID' => 'subscriber' })
+$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' } => form => { username => 'admin' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts/YmxhaA' => { 'Cert-UID' => 'provider' })
+$t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' } => form => { username => 'blah' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts/YmxhaA' => { 'Cert-UID' => 'subscriber' })
+$t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' } => form => { username => 'blah' })
   ->status_is(403);
 
-$t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'provider' })
+$t->get_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'provider' } => form => { username => 'admin' })
   ->status_is(403);
 
-$t->get_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'subscriber' })
+$t->get_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { username => 'admin' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'provider' })
+$t->delete_ok('/sdtp/v1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'provider' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
+$t->delete_ok('/sdtp/v1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'provider' } => form => { 'key' => 'value' })
+$t->put_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'provider' } => form => { username => 'admin', 'key' => 'value' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts/YWRtaW4/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })
+$t->put_ok('/sdtp/v1/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { username => 'admin', 'key' => 'value' })
   ->status_is(403);
 
 #

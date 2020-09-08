@@ -529,37 +529,41 @@ $admin->get('/accounts' => sub ($c) {
   }
 });
 
-$admin->delete('/accounts/:username' => sub ($c){
-  my $username = decode_base64url($c->param('username'));
+$admin->delete('/accounts' => sub ($c){
   eval{
-    $c->pg->db->delete('account', { username => $username });
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->delete('account', { username => $c->req->param('username') });
+    $c->logInfo('User ' . $c->req->param('username') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting ' . $c->param('username') . '(' . $username . ') as requested by ' . $c->stash('username') . ': ' . $@);
+    $c->logError('Error deleting ' . $c->req->param('username') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->put('/accounts/:username' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
+$admin->put('/accounts' => sub ($c){
   my $username = decode_base64url($c->param('username'));
   eval{
-    $c->pg->db->insert('account', { username => $username, role => $c->req->param('role') });
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->insert('account', { username => $c->req->param('username'), role => $c->req->param('role') });
+    $c->logInfo('User ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' created');
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error creating account ' . $c->param('username') . '(' . $username . ') with role ' . $c->req->param('role') . ': ' . $@);
+    $c->logError('Error creating account ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
     $c->render(text => '', status => 400);
   }
 });
 
-$admin->get('/accounts/:username/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
+$admin->get('/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
   my $username = decode_base64url($c->param('username'));
   eval{
+    die 'Username not specified' unless defined($c->req->param('username'));
     my $result = $c->pg->db->select( [ 'account', 'subscription' ],
                                      [ 'tag', 'sid' ],
                                      {
-                                       'account.username' => $username,
+                                       'account.username' => $c->req->param('username'),
                                        'account.uid' =>  { -ident => 'subscription.uid' }
                                      }
                                    );
@@ -576,14 +580,15 @@ $admin->get('/accounts/:username/subscriptions' => [ username => qr/[a-zA-Z0-9_-
     return $c->render(json => \%subscriptions, status => 200);
   };
   if($@){
-    $c->logError('Error getting subscriptions for account ' . $c->param('username') . '('. $username . '): ' . $@);
+    $c->logError('Error getting subscriptions for account ' . $c->req->param('username') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->delete('/accounts/:username/subscriptions/:sid' => [ username => qr/[a-zA-Z0-9_-]+/, sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
+    $c->logInfo('Subscription ' $c->param('sid') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
@@ -592,23 +597,25 @@ $admin->delete('/accounts/:username/subscriptions/:sid' => [ username => qr/[a-z
   }
 });
 
-$admin->put('/accounts/:username/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c) {
-  my $username = decode_base64url($c->param('username'));
+$admin->put('/subscriptions' => sub ($c) {
   eval{
+    die 'Username not specified' unless defined($c->req->param('username'));
     my $db = $c->pg->db;
     my $uid = $db->select('account', ['uid'], { username => $username })->text;
     chomp($uid);
     my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
     my $tags = $c->req->params->to_hash;
+    delete($tags->{username});
     for my $key (keys(%{$tags})){
       $db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
     }
     $tx->commit();
+    $c->logInfo('Subscription ' . $sid . ' created');
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error adding subscriptions for ' . $c->param('username') . '(' . $username . '): ' . $@);
+    $c->logError('Error adding subscriptions for ' . $c->req->param('username') . ': ' . $@);
     $c->render(text => '', status => 400);
   }
 });
