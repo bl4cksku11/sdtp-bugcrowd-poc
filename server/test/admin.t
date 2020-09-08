@@ -81,7 +81,7 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 #
 # Make sure you can delete an account
 #
-$t->delete_ok('/sdtp/v1/accounts/subscriber' => { 'Cert-UID' => 'admin' })
+$t->delete_ok('/sdtp/v1/accounts/c3Vic2NyaWJlcg' => { 'Cert-UID' => 'admin' })
   ->status_is(204);
 
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
