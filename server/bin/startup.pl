@@ -588,7 +588,7 @@ $admin->get('/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
 $admin->delete('/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
-    $c->logInfo('Subscription ' $c->param('sid') . ' deleted');
+    $c->logInfo('Subscription ' . $c->param('sid') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
@@ -601,7 +601,7 @@ $admin->put('/subscriptions' => sub ($c) {
   eval{
     die 'Username not specified' unless defined($c->req->param('username'));
     my $db = $c->pg->db;
-    my $uid = $db->select('account', ['uid'], { username => $username })->text;
+    my $uid = $db->select('account', ['uid'], { username => $c->req->param('username') })->text;
     chomp($uid);
     my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
