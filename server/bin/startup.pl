@@ -543,7 +543,6 @@ $admin->delete('/accounts' => sub ($c){
 });
 
 $admin->put('/accounts' => sub ($c){
-  my $username = decode_base64url($c->param('username'));
   eval{
     die 'Username not specified' unless defined($c->req->param('username'));
     $c->pg->db->insert('account', { username => $c->req->param('username'), role => $c->req->param('role') });
@@ -556,8 +555,7 @@ $admin->put('/accounts' => sub ($c){
   }
 });
 
-$admin->get('/subscriptions' => [ username => qr/[a-zA-Z0-9_-]+/ ] => sub ($c){
-  my $username = decode_base64url($c->param('username'));
+$admin->get('/subscriptions' => sub ($c){
   eval{
     die 'Username not specified' unless defined($c->req->param('username'));
     my $result = $c->pg->db->select( [ 'account', 'subscription' ],

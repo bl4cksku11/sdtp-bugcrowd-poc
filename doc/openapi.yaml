@@ -288,7 +288,7 @@ paths:
           $ref: "#/components/responses/NotFound"
   /accounts:
     get:
-      summary: List of accounts
+      summary: List all accounts
       tags:
         - Admin
       responses:
@@ -307,16 +307,28 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '400':
           $ref: "#/components/responses/BadRequest"
-  /accounts/{username}:
-    parameters:
-      - in: path
-        name: username
-        schema:
-          type: string
-        required: true
-        description: Username to create or delete
+    delete:
+      summary: Delete an account
+      tags:
+        - Admin
+      parameters:
+        - in: query
+          name: username
+          schema:
+            type: string
+          required: true
+          description: Username to delete
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
     put:
-      summary: Create account
+      summary: Create an account
       tags:
         - Admin
       parameters:
@@ -325,6 +337,14 @@ paths:
           schema:
             type: string
             enum: [admin, subscriber, provider]
+          required: true
+          description: Role of new account
+        - in: query
+          name: username
+          schema:
+            type: string
+          required: true
+          description: Username of new account
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
@@ -334,31 +354,18 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '400':
           $ref: "#/components/responses/BadRequest"
-    delete:
-      summary: Delete account
-      tags:
-        - Admin
-      responses:
-        '204':
-          $ref: "#/components/responses/NoResponse"
-        '401':
-          $ref: "#/components/responses/Unauthorized"
-        '403':
-          $ref: "#/components/responses/Forbidden"
-        '400':
-          $ref: "#/components/responses/BadRequest"
-  /accounts/{username}/subscriptions:
-    parameters:
-      - in: path
-        name: username
-        schema:
-          type: string
-        required: true
-        description: User for which to retrieve/create subscriptions
+  /subscriptions:
     get:
       summary: Get subscriptions of user
       tags:
         - Admin
+      parameters:
+        - in: query
+          name: username
+          schema:
+            type: string
+          required: true
+          description: Username whose subscriptions to retrieve
       responses:
         '200':
           description: List of subscriptions for user
@@ -381,6 +388,12 @@ paths:
         - Admin
       parameters:
         - in: query
+          name: username
+          schema:
+            type: string
+          required: true
+          description: Username for which to create subscription
+        - in: query
           name: tags
           description: Subscription restricted to file that meet all provided tags
           schema:
@@ -398,23 +411,17 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '400':
           $ref: "#/components/responses/BadRequest"
-  /accounts/{username}/subscriptions/{subID}:
+  /subscriptions/{subID}:
     parameters:
-      - in: path
-        name: username
-        schema:
-          type: string
-        required: true
-        description: User for which to delete subscription
       - in: path
         name: subID
         schema:
           type: string
           format: uuid
         required: true
-        description: Subscription ID to delete for user
+        description: Subscription ID to delete
     delete:
-      summary: Delete subscription for user
+      summary: Delete subscription
       tags:
         - Admin
       responses:
