@@ -11,6 +11,8 @@ use UUID::Tiny ':std';
 use FindBin;
 use MIME::Base64 qw(decode_base64url);
 
+umask(0027);
+
 plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                      default => {
                        maxFiles => 10000,
