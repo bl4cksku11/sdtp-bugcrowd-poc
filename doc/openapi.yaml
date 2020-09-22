@@ -137,6 +137,33 @@ components:
           stream: prod
           shortName: INS02A
           version: "061"
+    sdtpConfig:
+      type: object
+      properties:
+        maxFiles:
+          type: integer
+          minimum: 0
+          example: 10000
+          description: Maximum number of files returned in a listing
+        expiration:
+          type: integer
+          minimum: 0
+          example: 15552000
+          description: Time, in seconds, after which files are cleaned up from database
+        cleanup:
+          type: integer
+          minimum: 0
+          example: 86400
+          description: How frequently, in seconds, to clean up database
+        enablePublic:
+          type: boolean
+          example: 1
+          description: If true, the public API is enabled
+        allowUnauthenticated:
+          type: boolean
+          example: 0
+          description: If true, allows unauthenticated access to API
+
   headers:
     SDTP-TransactionID:
       description: Unique ID used for out-of-band communication, such as troubleshooting via EMail
@@ -424,6 +451,174 @@ paths:
       summary: Delete subscription
       tags:
         - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /config:
+    get:
+      summary: Get current configuration
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: Current SDTP configuration settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/sdtpConfig"
+          headers:
+            SDTP-TransactionID:
+              $ref: "#/components/headers/SDTP-TransactionID"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+  /config/maxFiles/{max}:
+    put:
+      summary: Set the max number of files in file listings
+      parameters:
+        - in: path
+          name: max
+          schema:
+            type: integer
+            minimum: 0
+          required: true
+          description: Number of files
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+  /config/expiration/{sec}:
+    put:
+      summary: Time after which files are removed from DB
+      parameters:
+        - in: path
+          name: sec
+          schema:
+            type: integer
+            minimum: 0
+          required: true
+          description: Seconds after which files are cleaned out of database
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+  /config/cleanup/{sec}:
+    put:
+      summary: Set the interval for cleaning up database
+      parameters:
+        - in: path
+          name: sec
+          schema:
+            type: integer
+            minimum: 0
+          required: true
+          description: Seconds after which database cleanup is performed
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+  /config/database/sqlite:
+    put:
+      summary: Configure SDTP to use SQLite
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /config/database/postgres:
+    put:
+      summary: Configure SDTP to use PostgreSQL
+      tags:
+        - Admin
+      parameters:
+        - in: query
+          name: connectString
+          schema:
+            type: string
+            format: PostgreSQL connection string
+            example: username:password@host/database
+          required: true
+          description: Postgres connection parameters
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /config/nginx/ca:
+    put:
+      summary: Certificate Authority whose client certificates are be trusted
+      tags:
+        - Admin
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                ca:
+                  type: string
+                  format: PEM
+                  description: PEM encoded CA(s)
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /config/nginx/tls:
+    put:
+      summary: Certificate and key to use for the HTTPS protocol
+      tags:
+        - Admin
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                cert:
+                  type: string
+                  format: PEM
+                  description: PEM encoded certificate
+                key:
+                  type: string
+                  format: PEM
+                  description: PEM encoded private key
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
