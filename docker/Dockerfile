@@ -3,7 +3,7 @@ LABEL maintainer="Navid.Golpayegani@nasa.gov"
 COPY server/bin /home/aps/server/bin
 COPY db /home/aps/db
 
-USER aps
+USER root
 
 ENTRYPOINT ["/usr/bin/hypnotoad"]
 CMD ["-f", "/home/aps/server/bin/startup.pl"]

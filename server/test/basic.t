@@ -41,23 +41,23 @@ $t->get_ok('/sdtp/v1/accounts')
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->delete_ok('/sdtp/v1/accounts/admin')
+$t->delete_ok('/sdtp/v1/accounts' => form => { username => 'admin' })
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->put_ok('/sdtp/v1/accounts/blah')
+$t->put_ok('/sdtp/v1/accounts' => form => { username => 'admin' })
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->get_ok('/sdtp/v1/accounts/admin/subscriptions')
+$t->get_ok('/sdtp/v1/subscriptions' => form => { username => 'admin' })
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3')
+$t->delete_ok('/sdtp/v1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3')
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->put_ok('/sdtp/v1/accounts/admin/subscriptions')
+$t->put_ok('/sdtp/v1/subscriptions' => form => { username => 'admin' })
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
@@ -77,7 +77,7 @@ $t->get_ok('/sdtp/v1/files/1:1')
   ->status_is(404)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->delete_ok('/sdtp/v1/accounts/admin/subscriptions/blah')
+$t->delete_ok('/sdtp/v1/subscriptions/blah')
   ->status_is(404)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 

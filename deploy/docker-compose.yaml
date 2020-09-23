@@ -1,5 +1,4 @@
 #
-# Plase look at config file for most configuration options.
 # Please see comments below marked with CONFIG for additional possible customizations
 #
 
@@ -7,32 +6,29 @@ version: '3.8'
 
 services:
   #
-  # CONFIG: Comment out if you wish to use SQLite or external PostgreSQL and set
-  #         postgres settings in config file accordingly
+  # CONFIG: Uncomment the following block if you wish to an internal PostgreSQL
   #
-  database:
-    image: postgres:12-alpine
-    init: true
-    restart: unless-stopped
-    env_file:
-      - ./config
-    volumes:
-      - database:/var/lib/postgresql/data
+  # database:
+  #   image: postgres:12-alpine
+  #   init: true
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_PASSWORD: MYPASS # CONFIG: Replace with actual password
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_HOST: database
+  #     POSTGRES_DB: postgres
+  #  volumes:
+  #    - database:/var/lib/postgresql/data
 
   sdtp:
     image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/sdtp:1
     init: true
     restart: unless-stopped
-    env_file:
-      - ./config
     volumes:
-      - sdtp:/home/aps/server/conf:ro
-      #- database:/home/aps/database/  #CONFIG: Uncomment if you wish to use SQLite
-    entrypoint:
-      - /usr/bin/hypnotoad
-    command:
-      - -f
-      - /home/aps/server/bin/startup.pl
+      - database:/home/aps/database/  #CONFIG: Comment out if you wish to use internal PostgreSQL
+      - sdtp:/home/aps/server/conf
+      - nginx:/nginx
+    pid: "service:nginx"
 
   #
   # CONFIG: Comment out if you wish to use external HTTPS endpoint and Certificate
@@ -42,8 +38,6 @@ services:
     image: nginx:1-alpine
     init: true
     restart: unless-stopped
-    depends_on:
-      - sdtp
     ports:
       - "80:80"       # CONFIG: If you can't expose on port 80 change to <exposed port>:80
       - "443:443"     # CONFIG: If you can't expose on port 443 change to <exposed port>:443

@@ -1,14 +1,13 @@
 use Test::More;
 use Test::Mojo;
 use FindBin;
-use Data::Dumper;
 
+my $t = Test::Mojo->new(Mojo::File->new("$FindBin::Bin/../bin/startup.pl"), { cleanup => '5' });
 
-$ENV{SDTP_CLEANUP} = '5 seconds';
-
-require "$FindBin::Bin/../bin/startup.pl";
-
-my $t = Test::Mojo->new;
+#
+# Dummy call to ensure schema is loaded
+#
+$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' });
 
 #
 # Load Test Data

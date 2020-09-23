@@ -7,6 +7,11 @@ require "$FindBin::Bin/../bin/startup.pl";
 my $t = Test::Mojo->new;
 
 #
+# Dummy call to ensure schema is loaded
+#
+$t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' });
+
+#
 # Load Test Data
 #
 $t->app->pg->migrations->from_file($FindBin::Bin . '/../../db/test/schema.sql')->migrate();
@@ -84,17 +89,6 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => {'random'
   ->header_like('SDTP-TransactionID' => qr/.+/);
 
 $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => {'files' => [ { 'random' => 'fields' }]})
-  ->status_is(400)
-  ->header_like('SDTP-TransactionID' => qr/.+/);
-
-#
-# Make sure user with 'admin' or 'provider' role get a 400 with missing fields
-#
-$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
-  ->status_is(400)
-  ->header_like('SDTP-TransactionID' => qr/.+/);
-
-$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
   ->status_is(400)
   ->header_like('SDTP-TransactionID' => qr/.+/);
 
@@ -194,5 +188,17 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         }
       ]
     );
+
+#
+# Make sure user with 'admin' or 'provider' role get a 400 with missing fields
+#
+$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
+  ->status_is(400)
+  ->header_like('SDTP-TransactionID' => qr/.+/);
+
+$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})
+  ->status_is(400)
+  ->header_like('SDTP-TransactionID' => qr/.+/);
+
 
 done_testing();

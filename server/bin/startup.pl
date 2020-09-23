@@ -6,49 +6,211 @@ use Mojo::SQLite;
 use Mojo::JSON qw(decode_json);
 use Mojo::IOLoop;
 use Time::ParseDate;
+use Time::Seconds;
 use UUID::Tiny ':std';
 use FindBin;
+use MIME::Base64 qw(decode_base64url);
+
+umask(0027);
+
+plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
+                     default => {
+                       maxFiles => 10000,
+                       expiration => 15552000,
+                       cleanup => 86400,
+                       enablePublic => 1,
+                       allowUnauthenticated => 0
+                     }
+                   };
 
 #
 # Helper functions for logging with request ID
 #
 helper logDebug => sub ($c, $message) { $c->app->log->debug('[' . $c->stash('requestID') . '] ' . $message) };
 helper logInfo  => sub ($c, $message) { $c->app->log->info ('[' . $c->stash('requestID') . '] ' . $message) };
+helper logWarn  => sub ($c, $message) { $c->app->log->warn ('[' . $c->stash('requestID') . '] ' . $message) };
 helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('requestID') . '] ' . $message) };
 
 #
 # Helper functions for accessing DB
 #
-sub dbSource {
-  if(defined($ENV{POSTGRES_PASSWORD}) || defined($ENV{POSTGRES_USER}) || defined($ENV{POSTGRES_HOST}) || defined($ENV{POSTGRES_DB})) {
-    my $password = $ENV{POSTGRES_PASSWORD} // 'postgres';
-    my $user     = $ENV{POSTGRES_USER}     // 'postgres';
-    my $host     = $ENV{POSTGRES_HOST}     // 'database';
-    my $db       = $ENV{POSTGRES_DB}       // 'postgres';
-    return ['postgres', 'postgresql://' . $user . ':' . $password . '@' .  $host  . '/' . $db];
-  } else {
-    return ['sqlite', 'sqlite:sqlite.db'];
+sub defineDB {
+  if(defined(app->config('database'))){
+    if(app->config('database') eq 'sqlite'){
+      helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
+      return 1;
+    }elsif(app->config('database') eq 'postgres'){
+      helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+      return 1;
+    }
   }
+  return 0;
 }
 
-if(dbSource()->[0] eq 'sqlite') {
-  helper pg => sub ($c) {
-    state $pg = eval {
-      my $blah = Mojo::SQLite->new(dbSource()->[1]);
-      $blah->on(connection => sub { $_[1]->do('PRAGMA foreign_keys = ON') });
-      $blah;
-    };
-  };
-}elsif(dbSource()->[0] eq 'postgres') {
-  helper pg => sub ($c) { state $pg = Mojo::Pg->new(dbSource()->[1]) };
+
+#
+# Helper function write configuration back to disk for persistence
+#
+helper writeConfig => sub ($c) {
+  open(FH, '>', $FindBin::Bin . '/../conf/sdtp.conf') or die $!;
+  $Data::Dumper::Terse = 1;
+  print FH $c->dumper($c->config);
+  close(FH);
 };
 
 #
-# Global configuration parameters with defaults and overrides via environment variables
+# Helper function to manage NGINX configurations and reloads
 #
-my $MAXFILES   = $ENV{'SDTP_MAXFILES'}                     // 10000;
-my $EXPIRETIME = parsedate($ENV{'SDTP_EXPIRE'}, NOW => 0)  // 15638400;
-my $CLEANUP    = parsedate($ENV{'SDTP_CLEANUP'}, NOW => 0) // 86400;
+helper reloadNGINX => sub ($c) {
+  if(-e '/nginx/client_ca.pem' && -e '/nginx/cert.pem' && -e '/nginx/key.pem'){
+    $c->logInfo('All certificates found. Loading production configuration and reloading nginx');
+    my $file = Mojo::File->new('/nginx/sdtp.conf');
+    $file->spurt($c->render_to_string('nginx_configured'));
+    my $pidFile = Mojo::File->new('/nginx/nginx.pid');
+    my $pid = $pidFile->slurp();
+    chomp($pid);
+    kill 'HUP', $pid;
+  }else{
+    $c->logInfo('Not all certificates found. Not reloading nginx');
+  }
+};
+
+#
+# Get configuration or populate with defaults
+#
+app->hook(before_server_start => sub ($server, $app) {
+  $app->log->info('Checking configuration...');
+  $app->log->info('Max file listings:   ' . $app->config('maxFiles'));
+  $app->log->info('File expiration (s): ' . Time::Seconds->new($app->config('expiration'))->pretty);
+  $app->log->info('File Cleanup (s):    ' . Time::Seconds->new($app->config('cleanup'))->pretty);
+  $app->log->info('Configuration check complete');
+  defineDB();
+});
+
+#
+# Check DB or disable API until configured
+#
+app->hook(before_server_start => sub ($server, $app) {
+  if(!defined($app->config('database'))){
+    $app->log->warn('Database not configured. Disabling public interface and allowing unauthenticated configuration');
+    $app->log->warn('Please initialize SDTP immediately');
+    $app->config({ enablePublic => 0 });
+    $app->config({ allowUnauthenticated => 1 });
+    return;
+  }
+});
+
+#
+# Migrate DB schema if configured and behind
+#
+app->hook(before_server_start => sub ($server, $app) {
+  if(defined($app->config('database'))){
+    $app->log->info('Checking Database');
+    my $pg = $app->pg;
+    if($app->config('database') eq 'sqlite'){
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+    } elsif ($app->config('database') eq 'postgres'){
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
+    }
+    if($pg->db->ping){
+      $app->log->info('Database connection verified');
+    } else {
+      $app->log->warn('Unable to connect to database');
+    }
+    my $curMigration = $pg->migrations->active;
+    my $newMigration = $pg->migrations->latest;
+    app->log->info('Current DB version: ' . $curMigration);
+    app->log->info('Latest DB version:  ' . $newMigration);
+    if($curMigration < $newMigration) {
+      app->log->info('Attempting DB upgrade');
+      eval{
+        $pg->migrations->migrate();
+      };
+      if($@){
+        app->log->error('Failed to migrate: ' . $@);
+        die;
+      }
+      app->log->info('DB version after upgrade: ' . $pg->migrations->active);
+    }
+  }
+});
+
+#
+# Setup Database cleanup
+#
+app->hook(before_server_start =>sub ($server, $app) {
+  $app->log->info('Registering up cleanup task...');
+  Mojo::IOLoop->recurring($app->config('cleanup') => sub {
+    if(defined($app->config('database'))){
+      $app->log->info('Cleaning up all files before ' . time());
+      eval{
+        my $db = $app->pg->db;
+        $db->delete('file', { expires => { '<', time() } } );
+      };
+      if($@){
+        $app->log->error('Failed to delete old files: ' . $@);
+      }
+    }
+  });
+});
+
+#
+# Setup Config reload
+#
+app->hook(before_server_start => sub ($server, $app) {
+  $app->log->info('Registering reload task...');
+  Mojo::IOLoop->recurring(10 => sub ($loop) {
+    plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
+                         default => {
+                           maxFiles => 10000,
+                           expiration => 15552000,
+                           cleanup => 86400
+                         }
+                       };
+    if($app->config('enablePublic') == 0) {
+      if(defineDB()){
+        $app->log->info('DB information defined. Enabling public interface.');
+        $app->config({ enablePublic => 1 });
+        $app->writeConfig();
+      }else{
+        $app->log->debug('No DB defined. Leaving public interface inaccessible');
+      }
+    }
+    if($app->config('allowUnauthenticated') == 1){
+      if(defineDB()){
+        $app->log->debug('Database defined. Checking if admin account(s) exist');
+        my $result = $app->pg->db->select('account', 'count(*)', { role => 'admin' })->text;
+        chomp($result);
+        if($result >= 1){
+          $app->log->debug('At least one admin account exists. Checking if certs exist');
+          if(-e '/nginx/cert.pem' && -e '/nginx/key.pem' && -e '/nginx/client_ca.pem'){
+            $app->log->info('Certs exist. At least one admin account exists. Disabling unauthenticated access');
+            $app->config({ allowUnauthenticated => 0 });
+            $app->writeConfig();
+          }
+        }else{
+          $app->log->debug('No admin accounts. Keeping settings as is');
+        }
+      }else{
+        $app->log->debug('DB still not configured. Leaving unauthenticated enabled');
+      }
+    }
+  });
+});
+
+
+#
+# Load default NGINX configuration if none exist yet
+#
+app->hook(before_server_start => sub ($server, $app) {
+  if(! -e '/nginx/sdtp.conf'){
+    $app->log->info('No nginx configuration found. Loading default configuration');
+    my $file = Mojo::File->new('/nginx/sdtp.conf');
+    $file->spurt($app->build_controller->render_to_string('nginx_unconfigured'));
+  }else{
+    $app->log->info('Found nginx configuration. Not loading default');
+  }
+});
 
 #
 # Helper functions for getting file listings and tags associated with a file
@@ -97,7 +259,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
           select distinct(fid) from (
             select fid, tag from (
               select fid from subfiles, account where account.username = ? and subfiles.uid = account.uid
-            ), ($tagLimitQuery)
+            ) as first_alias, ($tagLimitQuery) as second_alias
           ) as files_and_tags where not exists (
             select fid, tag from filetags where files_and_tags.fid = filetags.fid and (files_and_tags.tag is null or files_and_tags.tag = filetags.tag)
           )
@@ -129,30 +291,49 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
 };
 
 #
-# Main SDTP protocol endpoints
+# ALL SDTP protocol endpoints
 #
-my $all = under '/sdtp/v1' => sub ($c) {
+my $all = app->routes->under('/sdtp/v1' => sub ($c) {
   $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
   $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
-  if (defined($c->stash('username'))){
+  return 1;
+});
+
+my $auth = $all->under('/' => sub ($c) {
+  if(defined($c->stash('username'))){
     $c->logInfo('User Authentication set to ' . $c->stash('username'));
     return 1;
   }
-  $c->logInfo('Unauthenticated user. Blocking');
+  if($c->config('allowUnauthenticated')){
+    $c->logInfo('WARNING: System *NOT* configured. Allowing unauthenticated access');
+    return 1;
+  }
   $c->render(text => '', status => 401);
   return undef;
-};
+});
 
-$all->get('/' => sub ($c) {
+#
+# Public SDTP endpoints
+#
+
+my $public = $auth->under('/' => sub ($c) {
+  if($c->config('enablePublic')){
+    return 1;
+  }
+  $c->render(text => '', status => 404);
+  return undef;
+});
+
+$public->get('/' => sub ($c) {
   return $c->render(json => { status => 'running' });
 });
 
-$all->get('/files' => sub ($c) {
+$public->get('/files' => sub ($c) {
   my $args = $c->req->url->query->to_hash;
 
-  my $maxFiles = delete %$args{maxfiles} // $MAXFILES;
-  $maxFiles = ($maxFiles, $MAXFILES)[$maxFiles > $MAXFILES]; # Min
+  my $maxFiles = delete %$args{maxfiles} // $c->config('maxFiles');
+  $maxFiles = ($maxFiles, $c->config('maxFiles'))[$maxFiles > $c->config('maxFiles')]; # Min
 
   my $startFileID = delete %$args{startfileid} // 0;
 
@@ -169,7 +350,7 @@ $all->get('/files' => sub ($c) {
   }
 });
 
-$all->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
+$public->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   my $db = $c->pg->db;
   my $location;
   eval {
@@ -198,7 +379,7 @@ $all->get('/files/:fileid' => [ fileid => qr/\d+/ ] => sub ($c) {
   $c->redirect_to($location);
 });
 
-$all->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
+$public->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   my $db = $c->pg->db;
 
   my $startFileID = $c->param('fileid');
@@ -225,7 +406,7 @@ $all->delete('/files/:fileid' => [ fileid => qr/\d+(?:-\d+)?/ ] => sub ($c) {
   $c->render(text => '', status => 204);
 });
 
-$all->put('/files' => sub ($c) {
+$public->put('/files' => sub ($c) {
   my $db = $c->pg->db;
 
   my $result;
@@ -259,7 +440,7 @@ $all->put('/files' => sub ($c) {
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
-      $file->{expires} = time() + $EXPIRETIME unless $file->{expires};
+      $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
       $db->insert('file', $file);
       my $fid = $db->select('file', 'fid', $file)->text();
       chomp($fid);
@@ -309,7 +490,15 @@ $all->put('/files' => sub ($c) {
   $c->render(text => '', status => 204);
 });
 
-my $admin = $all->under('/' => sub ($c){
+#
+# Admin interface endpoints
+#
+my $admin = $auth->under('/' => sub ($c){
+  # Bypass authorization if not configured
+  if($c->config('allowUnauthenticated')) {
+    return 1;
+  }
+  # Check authorization
   $c->logDebug('Checking if ' . $c->stash('username') . ' is allowed access to admin interface.');
   my $result;
   eval{
@@ -342,34 +531,39 @@ $admin->get('/accounts' => sub ($c) {
   }
 });
 
-$admin->delete('/accounts/:username' => sub ($c){
+$admin->delete('/accounts' => sub ($c){
   eval{
-    $c->pg->db->delete('account', { username => $c->param('username') });
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->delete('account', { username => $c->req->param('username') });
+    $c->logInfo('User ' . $c->req->param('username') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting ' . $c->param('username') . ' as requested by ' . $c->stash('username') . ': ' . $@);
+    $c->logError('Error deleting ' . $c->req->param('username') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->put('/accounts/:username' => sub ($c){
+$admin->put('/accounts' => sub ($c){
   eval{
-    $c->pg->db->insert('account', { username => $c->param('username'), role => $c->req->param('role') });
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->insert('account', { username => $c->req->param('username'), role => $c->req->param('role') });
+    $c->logInfo('User ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' created');
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error creating account ' . $c->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
+    $c->logError('Error creating account ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
     $c->render(text => '', status => 400);
   }
 });
 
-$admin->get('/accounts/:username/subscriptions' => sub ($c){
+$admin->get('/subscriptions' => sub ($c){
   eval{
+    die 'Username not specified' unless defined($c->req->param('username'));
     my $result = $c->pg->db->select( [ 'account', 'subscription' ],
                                      [ 'tag', 'sid' ],
                                      {
-                                       'account.username' => $c->param('username'),
+                                       'account.username' => $c->req->param('username'),
                                        'account.uid' =>  { -ident => 'subscription.uid' }
                                      }
                                    );
@@ -386,14 +580,15 @@ $admin->get('/accounts/:username/subscriptions' => sub ($c){
     return $c->render(json => \%subscriptions, status => 200);
   };
   if($@){
-    $c->logError('Error getting subscriptions for account ' . $c->param('username') . ': ' . $@);
+    $c->logError('Error getting subscriptions for account ' . $c->req->param('username') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
     $c->pg->db->delete('subscription', { sid => $c->param('sid') });
+    $c->logInfo('Subscription ' . $c->param('sid') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
@@ -402,60 +597,151 @@ $admin->delete('/accounts/:username/subscriptions/:sid' => [ sid => qr/[0-9a-f]{
   }
 });
 
-$admin->put('/accounts/:username/subscriptions' => sub ($c) {
+$admin->put('/subscriptions' => sub ($c) {
   eval{
+    die 'Username not specified' unless defined($c->req->param('username'));
     my $db = $c->pg->db;
-    my $uid = $db->select('account', ['uid'], { username => $c->param('username') })->text;
+    my $uid = $db->select('account', ['uid'], { username => $c->req->param('username') })->text;
     chomp($uid);
     my $tx = $db->begin;
     my $sid = uuid_to_string(create_uuid(UUID_V4));
     my $tags = $c->req->params->to_hash;
+    delete($tags->{username});
     for my $key (keys(%{$tags})){
       $db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
     }
     $tx->commit();
+    $c->logInfo('Subscription ' . $sid . ' created');
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error adding subscriptions for ' . $c->param('username') . ': ' . $@);
+    $c->logError('Error adding subscriptions for ' . $c->req->param('username') . ': ' . $@);
     $c->render(text => '', status => 400);
   }
 });
 
+$admin->get('/config' => sub ($c) {
+  $c->render(json => $c->config, status => 200);
+});
 
-#
-# Initialization tasks
-#
-app->log->info('Performing startup Checks...');
-{
-  my $db;
-  if(dbSource()->[0] eq 'sqlite'){
-    $db = Mojo::SQLite->new(dbSource()->[1]);
-    $db->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-  }elsif(dbSource()->[0] eq 'postgres') {
-    $db = Mojo::Pg->new(dbSource()->[1]);
-    $db->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
-  }
-  die 'Unable to connect to database' unless $db->db->ping;
-  app->log->info('Database connection established');
-  app->log->info('Current Migration is ' . $db->migrations->active);
-  app->log->info('Latest Migration is ' . $db->migrations->latest);
-  app->log->info('Performing migration (if any)');
+$admin->put('/config/maxFiles/:max' => [ maxFiles => qr/\d+/ ] => sub ($c) {
+  $c->logInfo('Updating max file listings to ' . $c->stash('max'));
   eval{
-    $db->migrations->migrate();
+    $c->config({ maxFiles => $c->stash('max') });
+    $c->writeConfig();
+    $c->render(text => '', status => 204);
   };
   if($@){
-    app->log->error('Failed to migrate: ' . $@);
-    die;
+    $c->logError('Failed to write maxFiles configuration: ' . $@);
+    $c->render(text => '', status => 500);
   }
-  app->log->info('Current Migration is ' . $db->migrations->active);
-}
+});
 
-app->log->info('Registering cleanup task (' . $CLEANUP . ' seconds)...');
-Mojo::IOLoop->recurring($CLEANUP => sub {
-  app->log->info('Cleaning up all files before ' . time());
-  my $db = app->pg->db;
-  $db->delete('file', { expires => { '<', time() } } );
+$admin->put('/config/expiration/:expiration' => [ expiration => qr/\d+/ ] => sub ($c) {
+  $c->logInfo('Updating default file expiration to ' . $c->stash('expiration'));
+  eval{
+    $c->config({ expiration => $c->stash('expiration') });
+    $c->writeConfig();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to write expiration configuration: ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+$admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/\d+/ ] => sub ($c) {
+  $c->logInfo('Updating cleanup cycle to ' . $c->stash('cleanup'));
+  eval{
+    $c->config({ cleanup => $c->stash('cleanup') });
+    $c->writeConfig();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to write cleanup configuration: ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+$admin->put('/config/database/sqlite' => sub ($c) {
+  $c->logInfo('Updating DB to sqlite');
+  eval{
+    $c->config({ database => 'sqlite' });
+    defineDB();
+    my $pg = $c->pg;
+    die 'Unable to connect to database' unless $pg->db->ping;
+    $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+    $c->logInfo('Current DB version: ' . $pg->migrations->active);
+    $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
+    $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
+    $c->writeConfig();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to write SQLite configuration: ' . $@);
+    $c->render(text => '', status => 500);
+  }
+});
+
+$admin->put('/config/database/postgres' => sub ($c) {
+  if(defined($c->req->params->param('connectString'))){
+    $c->logInfo('Updating DB to Postgres');
+    eval{
+      $c->config({ postgresConnect => $c->req->params->param('connectString') });
+      defineDB();
+      my $pg = $c->pg;
+      die 'Unable to connect to database' unless $pg->db->ping;
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+      $c->logInfo('Current DB version: ' . $pg->migrations->active);
+      $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
+      $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
+      $c->writeConfig();
+      $c->render(text => '', status=> 204);
+    };
+    if($@){
+      $c->logError('Failed to write Postgres configuration: ' . $@);
+      $c->render(text => '', status => 500);
+    }
+  } else {
+    $c->logError('Refusing to DB to postgres. No connectString provided');
+    $c->render(text => '', status => 400);
+  }
+});
+
+$admin->post('/config/nginx/ca' => sub ($c) {
+  $c->logInfo('Updating nginx accepted Client CA certificate');
+  eval{
+    unless(defined($c->req->upload('ca'))){
+      $c->logError('No CA cert provided');
+      return $c->render(text => '', status => 400);
+    }
+    $c->req->upload('ca')->move_to('/nginx/client_ca.pem');
+    $c->reloadNGINX();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to update Client CA cert: ' . $@);
+    $c->render(text => '', status => 400);
+  }
+});
+
+$admin->post('/config/nginx/tls' => sub ($c) {
+  $c->logInfo('Updating nginx TLS certs');
+  eval{
+    unless(defined($c->req->upload('cert')) &&
+           defined($c->req->upload('key'))){
+      $c->logError('Either cert or key not provied');
+      return $c->render(text => '', status => 400);
+    }
+    $c->req->upload('cert')->move_to('/nginx/cert.pem');
+    $c->req->upload('key')->move_to('/nginx/key.pem');
+    $c->reloadNGINX();
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Failed to update TLS certs: ' . $@);
+    $c->render(text => '', status => 400);
+  }
 });
 
 app->start;
@@ -464,4 +750,122 @@ __DATA__
 
 @@ not_found.html.ep
 
-# This line is to force empty not_found template above it
+@@ nginx_unconfigured.html.ep
+user              nginx;
+worker_processes  auto;
+
+error_log  /dev/stderr warn;
+pid        /etc/nginx/nginx.pid;
+
+daemon     off;
+
+events {
+  worker_connections  1024;
+}
+
+
+http {
+  include       /etc/nginx/mime.types;
+  default_type  application/octet-stream;
+
+  resolver 127.0.0.11;
+
+  client_max_body_size    100M;
+  client_body_buffer_size 100M;
+
+  log_format  main  '[$request_id] $remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent" "$http_x_forwarded_for"';
+
+  access_log  /dev/stdout  main;
+
+  sendfile                on;
+  keepalive_timeout       65;
+
+  server_tokens           off;
+
+  server{
+    listen      80 default_server;
+    listen [::]:80 default_server;
+    server_name    _;
+
+    location /{
+      proxy_set_header Request-ID $request_id;
+      set $upstream "sdtp";
+      proxy_pass http://$upstream:8080;
+    }
+  }
+}
+
+@@ nginx_configured.html.ep
+user              nginx;
+worker_processes  auto;
+
+error_log  /dev/stderr warn;
+pid        /etc/nginx/nginx.pid;
+
+daemon     off;
+
+events {
+  worker_connections  1024;
+}
+
+
+http {
+  include       /etc/nginx/mime.types;
+  default_type  application/octet-stream;
+
+  resolver 127.0.0.11;
+
+  client_max_body_size    100M;
+  client_body_buffer_size 100M;
+
+  log_format  main  '[$request_id] $remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent" "$http_x_forwarded_for"';
+
+  access_log  /dev/stdout  main;
+
+  sendfile                on;
+  keepalive_timeout       65;
+
+  server_tokens           off;
+
+  map $ssl_client_verify $cert_uid {
+    default "";
+    SUCCESS $ssl_client_s_dn;
+  }
+
+  server{
+    listen      80 default_server;
+    listen [::]:80 default_server;
+    server_name    _;
+
+    location /{
+      return 301 https://$host$request_uri;
+    }
+  }
+
+  server {
+    listen      443 ssl;
+    listen [::]:443 ssl;
+
+    ssl_certificate        /etc/nginx/cert.pem;
+    ssl_certificate_key    /etc/nginx/key.pem;
+    ssl_client_certificate /etc/nginx/client_ca.pem;
+
+    ssl_verify_client      optional;
+
+    location / {
+      proxy_set_header Cert-UID   "$cert_uid";
+      proxy_set_header Request-ID "$request_id";
+      set $upstream "sdtp";
+      proxy_pass http://$upstream:8080;
+    }
+
+    location /data {
+      root /mnt;
+      internal;
+    }
+  }
+}
