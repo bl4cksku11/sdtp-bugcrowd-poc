@@ -688,10 +688,11 @@ $admin->put('/config/database/postgres' => sub ($c) {
     $c->logInfo('Updating DB to Postgres');
     eval{
       $c->config({ postgresConnect => $c->req->params->param('connectString') });
+      $c->config({ database => 'postgres' });
       defineDB();
       my $pg = $c->pg;
       die 'Unable to connect to database' unless $pg->db->ping;
-      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
+      $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
       $c->logInfo('Current DB version: ' . $pg->migrations->active);
       $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
       $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
