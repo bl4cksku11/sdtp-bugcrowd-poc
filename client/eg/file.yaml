@@ -1,0 +1,7 @@
+- name: file.txt
+  checksum: md5:98475036dc73d318982805bf4b16e8b2
+  size: 16
+  location: file:///data/file.txt
+  tags:
+    Version: "061"
+    ShortName: INS02A
