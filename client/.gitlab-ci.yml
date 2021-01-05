@@ -7,9 +7,9 @@
     - cd client
     - make bin GITTAG=${CI_COMMIT_TAG}
   cache:
-    paths: [ pkg ]
+    paths: [ client/pkg ]
   artifacts:
-    paths: [ bin ]
+    paths: [ client/bin ]
 
 build-linux:
   extends: [ .build-base ]
