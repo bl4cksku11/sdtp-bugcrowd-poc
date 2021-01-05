@@ -1,11 +1,16 @@
 stages:
   - test
   - deploy
+  - build
+  - package
 
 workflow:
   rules:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH
+
+include:
+  - local: /client/.gitlab-ci.yml
 
 Basic Tests - SQLite:
   stage: test
