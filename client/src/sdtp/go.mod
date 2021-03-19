@@ -1,4 +1,4 @@
-module sdtp
+module gitlab.modaps.eosdis.nasa.gov/infrastructure/APS/containers/sdtp/client/src/sdtp
 
 go 1.15
 

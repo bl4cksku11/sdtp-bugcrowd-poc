@@ -11,7 +11,7 @@ import (
 	"os"
 	"path"
 
-	"sdtp/client"
+	"gitlab.modaps.eosdis.nasa.gov/infrastructure/APS/containers/sdtp/client/src/sdtp/client"
 )
 
 //----------------------------------------------------------------------
