@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
-	"sdtp/client"
+	"gitlab.modaps.eosdis.nasa.gov/infrastructure/APS/containers/sdtp/client/src/sdtp/client"
 )
 
 const putUsage string = `Where each filename is a YAML file of file metadata to add to the server.
