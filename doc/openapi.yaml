@@ -163,6 +163,21 @@ components:
           type: boolean
           example: 0
           description: If true, allows unauthenticated access to API
+    pendingAccounts:
+      type: object
+      required:
+        - accounts
+      properties:
+        accounts:
+          type: array
+          items:
+            type: object
+            required:
+              - username
+            properties:
+              username:
+                type: string
+                example: myUser
 
   headers:
     SDTP-TransactionID:
@@ -183,6 +198,11 @@ components:
           $ref: '#/components/headers/SDTP-TransactionID'
     Unauthorized:
       description: Request is not authenticated
+      headers:
+        SDTP-TransactionID:
+          $ref: "#/components/headers/SDTP-TransactionID"
+    Unavailable:
+      description: Request is not available
       headers:
         SDTP-TransactionID:
           $ref: "#/components/headers/SDTP-TransactionID"
@@ -313,6 +333,51 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '404':
           $ref: "#/components/responses/NotFound"
+  /register:
+    put:
+      summary: Register with Server to be granted access
+      tags:
+        - General
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '503':
+          $ref: "#/components/responses/Unavailable"
+    get:
+      summary: List of pending account requests
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: List of usernames pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/pendingAccounts"
+          headers:
+            SDTP-TransactionID:
+              $ref: "#/components/headers/SDTP-TransactionID"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      summary: Remove account from pending
+      tags:
+        - Admin
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
   /accounts:
     get:
       summary: List all accounts

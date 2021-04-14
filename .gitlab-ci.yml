@@ -96,6 +96,27 @@ Expire Tests - Postgres:
   script:
     - prove -l -v server/test/expire.t
 
+Account Registration Tests - SQLite:
+  stage: test
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  before_script:
+    - mkdir database /nginx /certs
+  script:
+    prove -l -v server/test/pendingAccounts.t
+
+Account Registration Tests - Postgres:
+  stage: test
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
+  services:
+    - postgres:12
+  variables:
+    POSTGRES_PASSWORD: test
+  before_script:
+    - mkdir /nginx /certs
+    - mv server/conf/postgres.conf server/conf/sdtp.conf
+  script:
+    prove -l -v server/test/pendingAccounts.t
+
 Admin Tests - SQLite:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:4
