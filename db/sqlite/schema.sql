@@ -42,6 +42,13 @@ CREATE TABLE subfiles (
   FOREIGN KEY (uid) REFERENCES account(uid) ON DELETE CASCADE
 );
 
+CREATE TABLE pending_accounts (
+  username    VARCHAR(256) NOT NULL UNIQUE ON CONFLICT IGNORE,
+  create_time BIGINT       NOT NULL,
+  expire_time BIGINT       NOT NULL
+);
+CREATE INDEX idx_pending_accounts_create_time ON pending_accounts(create_time);
+
 -- 1 down
 DROP TABLE subfiles;
 DROP TABLE subscription;

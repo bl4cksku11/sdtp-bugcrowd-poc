@@ -146,6 +146,7 @@ app->hook(before_server_start =>sub ($server, $app) {
       eval{
         my $db = $app->pg->db;
         $db->delete('file', { expires => { '<', time() } } );
+        $db->delete('pending_accounts', { expire_time => { '<', time() } } );
       };
       if($@){
         $app->log->error('Failed to delete old files: ' . $@);
@@ -491,6 +492,24 @@ $public->put('/files' => sub ($c) {
 });
 
 #
+# Registration endpoint
+#
+$all->put('/register' => sub ($c) {
+  my $db = $c->pg->db;
+  eval{
+    $db->insert('pending_accounts',
+      { create_time => time(), expire_time => time() + $c->config('registerExpiration'), username => $c->stash('username') },
+      { on_conflict => undef }
+    );
+  };
+  if($@){
+    $c->logError('Unable to register account: '. $@);
+    return $c->render(text => '', status => 503);
+  }
+  $c->render(text => '', status => 204);
+});
+
+#
 # Admin interface endpoints
 #
 my $admin = $auth->under('/' => sub ($c){
@@ -520,6 +539,29 @@ my $admin = $auth->under('/' => sub ($c){
   return 1;
 });
 
+$admin->get('/register' => sub ($c) {
+  eval{
+    my $result = $c->pg->db->select('pending_accounts', [ 'username' ], undef, { -asc => 'username' } )->hashes();
+    return $c->render(json => $result->to_array(), status => 200);
+  };
+  if($@){
+    $c->logError('Error getting list of pending accounts: ' . $@);
+    return $c->render(text => '', status => 400);
+  };
+});
+
+$admin->delete('/register' => sub ($c) {
+  eval{
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->delete('pending_accounts', { username => $c->req->param('username') });
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting ' . $c->req->param('username') . ': ' .$@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
 $admin->get('/accounts' => sub ($c) {
   eval{
     my $result = $c->pg->db->select('account', [ 'username', 'role' ])->hashes();
@@ -527,7 +569,7 @@ $admin->get('/accounts' => sub ($c) {
   };
   if($@){
     $c->logError('Error getting list of accounts: ' . $@);
-    return $c->render(text => '', status => 400);
+    return $c->render(text => '', status => 500);
   }
 });
 

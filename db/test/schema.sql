@@ -22,3 +22,7 @@ INSERT INTO subfiles (uid, fid) VALUES
   (2, 2),
   (3, 1),
   (3, 2);
+INSERT INTO pending_accounts(username, create_time, expire_time) VALUES
+  ('user1', 0, 1),
+  ('user2', 1, 2),
+  ('user3', 0, 9999999999);
