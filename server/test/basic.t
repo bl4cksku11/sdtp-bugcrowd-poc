@@ -11,7 +11,7 @@ my $t = Test::Mojo->new;
 #
 $t->get_ok('/sdtp/v1/' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
-  ->json_is('/status' => 'running')
+  ->json_is('/server' => 'running')
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
 #

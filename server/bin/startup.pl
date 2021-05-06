@@ -40,7 +40,16 @@ sub defineDB {
       helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
       return 1;
     }elsif(app->config('database') eq 'postgres'){
-      helper pg => sub ($c) { state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect')) };
+      helper pg => sub ($c) { 
+        state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect'));
+        eval{
+          $pg->db->ping();
+        };
+        if($@){
+          $pg->from_string('postgresql://' . $c->config('postgresConnect'));
+        }
+        $pg;
+      };
       return 1;
     }
   }
@@ -327,7 +336,18 @@ my $public = $auth->under('/' => sub ($c) {
 });
 
 $public->get('/' => sub ($c) {
-  return $c->render(json => { status => 'running' });
+  my $db = $c->pg->db;
+  my $status = {
+    server => 'running'
+  };
+  eval{
+    $db->ping();
+    $status->{db} = 'running';
+  };
+  if($@){
+    $status->{db} = 'down';
+  }
+  return $c->render(json => $status);
 });
 
 $public->get('/files' => sub ($c) {
