@@ -118,6 +118,7 @@ components:
             required:
               - username
               - role
+              - uid
             properties:
               username:
                 type: string
@@ -125,6 +126,9 @@ components:
               role:
                 type: string
                 example: provider
+              uid:
+                type: integer
+                example: 13
     accountSubscriptions:
       type: object
       additionalProperties:
@@ -174,10 +178,14 @@ components:
             type: object
             required:
               - username
+              - uid
             properties:
               username:
                 type: string
                 example: myUser
+              uid:
+                type: integer
+                example: 22
 
   headers:
     SDTP-TransactionID:
@@ -365,6 +373,15 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         '403':
           $ref: "#/components/responses/Forbidden"
+  /register/{uid}:
+    parameters:
+      - in: path
+        name: uid
+        description: Unique numerical ID of user pending registration
+        required: true
+        schema:
+          type: integer
+          example: 27
     delete:
       summary: Remove account from pending
       tags:
@@ -399,26 +416,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '400':
           $ref: "#/components/responses/BadRequest"
-    delete:
-      summary: Delete an account
-      tags:
-        - Admin
-      parameters:
-        - in: query
-          name: username
-          schema:
-            type: string
-          required: true
-          description: Username to delete
-      responses:
-        '204':
-          $ref: "#/components/responses/NoResponse"
-        '401':
-          $ref: "#/components/responses/Unauthorized"
-        '403':
-          $ref: "#/components/responses/Forbidden"
-        '400':
-          $ref: "#/components/responses/BadRequest"
     put:
       summary: Create an account
       tags:
@@ -437,6 +434,35 @@ paths:
             type: string
           required: true
           description: Username of new account
+      responses:
+        '204':
+          $ref: "#/components/responses/NoResponse"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+  /accounts/{uid}:
+    parameters:
+      - in: path
+        name: uid
+        description: Unique numerical ID of user
+        required: true
+        schema:
+          type: integer
+          example: 27
+    delete:
+      summary: Delete an account
+      tags:
+        - Admin
+      parameters:
+        - in: query
+          name: uid
+          schema:
+            type: integer
+          required: true
+          description: Uid of user to delete
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"

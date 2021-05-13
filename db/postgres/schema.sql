@@ -43,6 +43,7 @@ CREATE TABLE subfiles (
 );
 
 CREATE TABLE pending_accounts (
+  uid         BIGSERIAL    NOT NULL PRIMARY KEY,
   username    VARCHAR(256) NOT NULL UNIQUE,
   create_time BIGINT       NOT NULL,
   expire_time BIGINT       NOT NULL

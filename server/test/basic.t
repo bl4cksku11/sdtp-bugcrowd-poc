@@ -41,7 +41,7 @@ $t->get_ok('/sdtp/v1/accounts')
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
-$t->delete_ok('/sdtp/v1/accounts' => form => { username => 'admin' })
+$t->delete_ok('/sdtp/v1/accounts/1')
   ->status_is(401)
   ->header_like('SDTP-TransactionID' => qr /.*/);
 
