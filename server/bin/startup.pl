@@ -40,7 +40,7 @@ sub defineDB {
       helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
       return 1;
     }elsif(app->config('database') eq 'postgres'){
-      helper pg => sub ($c) { 
+      helper pg => sub ($c) {
         state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect'));
         eval{
           $pg->db->ping();
@@ -222,6 +222,14 @@ app->hook(before_server_start => sub ($server, $app) {
   }
 });
 
+app->hook(before_routes => sub ($c) {
+  $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
+});
+
+app->hook(after_render => sub ($c, $output, $forward) {
+  $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
+});
+
 #
 # Helper functions for getting file listings and tags associated with a file
 #
@@ -304,9 +312,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
 # ALL SDTP protocol endpoints
 #
 my $all = app->routes->under('/sdtp/v1' => sub ($c) {
-  $c->stash(requestID => $c->req->headers->header('Request-ID') // $c->req->request_id); # Set to Request ID set by upstream or Mojo internal one if no upstream
   $c->stash(username => $c->req->headers->header('Cert-UID'));
-  $c->res->headers->add('SDTP-TransactionID', $c->stash('requestID'));
   return 1;
 });
 
@@ -561,7 +567,7 @@ my $admin = $auth->under('/' => sub ($c){
 
 $admin->get('/register' => sub ($c) {
   eval{
-    my $result = $c->pg->db->select('pending_accounts', [ 'username' ], undef, { -asc => 'username' } )->hashes();
+    my $result = $c->pg->db->select('pending_accounts', [ 'uid', 'username' ], undef, { -asc => 'username' } )->hashes();
     return $c->render(json => $result->to_array(), status => 200);
   };
   if($@){
@@ -570,21 +576,20 @@ $admin->get('/register' => sub ($c) {
   };
 });
 
-$admin->delete('/register' => sub ($c) {
+$admin->delete('/register/:uid'  => [ uid => qr/\d+/ ] => sub ($c) {
   eval{
-    die 'Username not specified' unless defined($c->req->param('username'));
-    $c->pg->db->delete('pending_accounts', { username => $c->req->param('username') });
+    $c->pg->db->delete('pending_accounts', { uid => $c->param('uid') });
     $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting ' . $c->req->param('username') . ': ' .$@);
+    $c->logError('Error deleting ' . $c->param('uid') . ': ' .$@);
     return $c->render(text => '', status => 400);
   }
 });
 
 $admin->get('/accounts' => sub ($c) {
   eval{
-    my $result = $c->pg->db->select('account', [ 'username', 'role' ])->hashes();
+    my $result = $c->pg->db->select('account', [ 'uid', 'username', 'role' ])->hashes();
     return $c->render(json => $result->to_array(), status => 200);
   };
   if($@){
@@ -593,15 +598,14 @@ $admin->get('/accounts' => sub ($c) {
   }
 });
 
-$admin->delete('/accounts' => sub ($c){
+$admin->delete('/accounts/:uid' => [ uid => qr/\d+/ ] => sub ($c){
   eval{
-    die 'Username not specified' unless defined($c->req->param('username'));
-    $c->pg->db->delete('account', { username => $c->req->param('username') });
-    $c->logInfo('User ' . $c->req->param('username') . ' deleted');
+    $c->pg->db->delete('account', { uid => $c->param('uid') });
+    $c->logInfo('User ' . $c->param('uid') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting ' . $c->req->param('username') . ': ' . $@);
+    $c->logError('Error deleting ' . $c->param('uid') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });

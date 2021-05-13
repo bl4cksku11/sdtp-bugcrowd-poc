@@ -25,12 +25,15 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 1,
         "username"    => "user1"
       },
       {
+        "uid"         => 2,
         "username"    => "user2"
       },
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
@@ -46,6 +49,7 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
@@ -64,9 +68,11 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"      => 3,
         "username" => "user3"
       },
       {
+        "uid"      => 4,
         "username" => "user4"
       }
     ]
@@ -85,9 +91,11 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"      => 3,
         "username" => "user3"
       },
       {
+        "uid"      => 4,
         "username" => "user4"
       }
     ]
@@ -115,7 +123,7 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'provider' })
 #
 # Delete pending accounts
 #
-$t->delete_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' } => form => { username => 'user4'})
+$t->delete_ok('/sdtp/v1/register/4' => { 'Cert-UID' => 'admin' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(204);
 
@@ -125,6 +133,7 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
@@ -132,7 +141,7 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
 
 $t->delete_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
-  ->status_is(400);
+  ->status_is(404);
 
 $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
@@ -140,12 +149,13 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
   );
 
-$t->delete_ok('/sdtp/v1/register' => { 'Cert-UID' => 'joe' } => form => { username => 'user3'})
+$t->delete_ok('/sdtp/v1/register/3' => { 'Cert-UID' => 'joe' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(403);
 
@@ -155,12 +165,13 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
   );
 
-$t->delete_ok('/sdtp/v1/register' => { 'Cert-UID' => 'subscriber' } => form => { username => 'user3'})
+$t->delete_ok('/sdtp/v1/register/3' => { 'Cert-UID' => 'subscriber' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(403);
 
@@ -170,12 +181,13 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
   );
 
-$t->delete_ok('/sdtp/v1/register' => { 'Cert-UID' => 'provider' } => form => { username => 'user3'})
+$t->delete_ok('/sdtp/v1/register/3' => { 'Cert-UID' => 'provider' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(403);
 
@@ -185,12 +197,13 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]
   );
 
-$t->delete_ok('/sdtp/v1/register' => form => { username => 'user3'})
+$t->delete_ok('/sdtp/v1/register/3')
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(401);
 
@@ -200,6 +213,7 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"         => 3,
         "username"    => "user3"
       }
     ]

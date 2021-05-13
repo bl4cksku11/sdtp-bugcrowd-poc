@@ -26,10 +26,10 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' })
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' } => form => { username => 'admin' })
+$t->delete_ok('/sdtp/v1/accounts/1' => { 'Cert-UID' => 'provider' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' } => form => { username => 'admin' })
+$t->delete_ok('/sdtp/v1/accounts/1' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
 $t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' } => form => { username => 'blah' })
@@ -64,14 +64,17 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"      => 1,
         "role"     => "admin",
         "username" => "admin"
       },
       {
+        "uid"      => 2,
         "role"     => "provider",
         "username" => "provider"
       },
       {
+        "uid"      => 3,
         "role"     => "subscriber",
         "username" => "subscriber"
       }
@@ -81,7 +84,7 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
 #
 # Make sure you can delete an account
 #
-$t->delete_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' } => form => { username => 'subscriber' })
+$t->delete_ok('/sdtp/v1/accounts/3' => { 'Cert-UID' => 'admin' })
   ->status_is(204);
 
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
@@ -89,10 +92,12 @@ $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
   ->json_is(
     [
       {
+        "uid"      => 1,
         "role"     => "admin",
         "username" => "admin"
       },
       {
+        "uid"      => 2,
         "role"     => "provider",
         "username" => "provider"
       }
@@ -113,22 +118,21 @@ $t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' } => form => { usernam
 
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'admin' })
   ->status_is(200)
-  ->json_is(
-    [
+  ->json_is('/0' =>
       {
+        "uid"      => 1,
         "role"     => "admin",
         "username" => "admin"
-      },
+      })
+  ->json_is('/1' =>
       {
+        "uid"      => 2,
         "role"     => "provider",
         "username" => "provider"
-      },
-      {
-        "role"     => "subscriber",
-        "username" => "blah"
-      }
-    ]
-  );
+      })
+  ->json_is('/2/role' => "subscriber")
+  ->json_is('/2/username' => "blah")
+  ->json_like('/2/uid' => qr/\d+/);
 
 #
 # Make sure you can get subscriptions
