@@ -623,15 +623,11 @@ $admin->put('/accounts' => sub ($c){
   }
 });
 
-$admin->get('/subscriptions' => sub ($c){
+$admin->get('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c){
   eval{
-    die 'Username not specified' unless defined($c->req->param('username'));
-    my $result = $c->pg->db->select( [ 'account', 'subscription' ],
+    my $result = $c->pg->db->select( [ 'subscription' ],
                                      [ 'tag', 'sid' ],
-                                     {
-                                       'account.username' => $c->req->param('username'),
-                                       'account.uid' =>  { -ident => 'subscription.uid' }
-                                     }
+                                     { 'uid' => $c->param('uid') }
                                    );
     my %subscriptions;
     while(my $next = $result->hash){
@@ -651,21 +647,20 @@ $admin->get('/subscriptions' => sub ($c){
   }
 });
 
-$admin->delete('/subscriptions/:sid' => [ sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+$admin->delete('/accounts/:uid/subscriptions/:sid' => [ uid => qr/\d+/, sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
   eval{
-    $c->pg->db->delete('subscription', { sid => $c->param('sid') });
+    $c->pg->db->delete('subscription', { sid => $c->param('sid'), uid => $c->param('uid') });
     $c->logInfo('Subscription ' . $c->param('sid') . ' deleted');
     return $c->render(text => '', status => 204);
   };
   if($@){
-    $c->logError('Error deleting subscription ' . $c->param('sid') . ': ' . $@);
+    $c->logError('Error deleting subscription ' . $c->param('sid') . ' from ' . $c->param('uid') . ': ' . $@);
     return $c->render(text => '', status => 400);
   }
 });
 
-$admin->put('/subscriptions' => sub ($c) {
+$admin->put('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c) {
   eval{
-    die 'Username not specified' unless defined($c->req->param('username'));
     my $db = $c->pg->db;
     my $uid = $db->select('account', ['uid'], { username => $c->req->param('username') })->text;
     chomp($uid);
@@ -674,7 +669,7 @@ $admin->put('/subscriptions' => sub ($c) {
     my $tags = $c->req->params->to_hash;
     delete($tags->{username});
     for my $key (keys(%{$tags})){
-      $db->insert('subscription', { uid => $uid, sid => $sid, tag => $key . '=' . $tags->{$key} });
+      $db->insert('subscription', { uid => $c->param('uid'), sid => $sid, tag => $key . '=' . $tags->{$key} });
     }
     $tx->commit();
     $c->logInfo('Subscription ' . $sid . ' created');
