@@ -190,6 +190,91 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
     );
 
 #
+# Make sure you can insert same file multiple times
+#
+$t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [
+      {
+        'name'     => 'file3',
+        'location' => 'http://google.com',
+        'checksum' => 'md5:d41d8cd98f00b204e9800998ecf8427e',
+        'size'     => 0,
+        'expires'  => 15780001,
+        'tags'     => {
+          'Collection' => '6',
+          'ESDT'       => 'MOD04'
+        }
+      }
+    ]});
+
+  $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin' })
+    ->status_is(200)
+    ->header_like('SDTP-TransactionID' => qr /.+/)
+    ->json_is(
+      [
+        {
+          "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+          "expires"  => 15780001,
+          "extra"    => undef,
+          "fileid"   => 2,
+          "name"     => "file2",
+          "size"     => 0,
+          "tags"     => {
+            "Collection" => "6",
+            "ESDT"       => "MOD04"
+          }
+        },
+        {
+          "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+          "expires"  => 15780001,
+          "extra"    => undef,
+          "fileid"   => 3,
+          "name"     => "file3",
+          "size"     => 0,
+          "tags"     => {
+            "Collection" => "6",
+            "ESDT"       => "MOD04"
+          }
+        },
+        {
+          "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+          "expires"  => 15780001,
+          "extra"    => undef,
+          "fileid"   => 4,
+          "name"     => "file4",
+          "size"     => 0,
+          "tags"     => {
+            "Collection" => "7",
+            "ESDT"       => "MOD04"
+          }
+        },
+        {
+          "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+          "expires"  => 15780001,
+          "extra"    => undef,
+          "fileid"   => 5,
+          "name"     => "file5",
+          "size"     => 0,
+          "tags"     => {
+            "Collection" => "6",
+            "ESDT"       => "MOD03"
+          }
+        },
+        {
+          "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
+          "expires"  => 15780001,
+          "extra"    => undef,
+          "fileid"   => 6,
+          "name"     => "file3",
+          "size"     => 0,
+          "tags"     => {
+            "Collection" => "6",
+            "ESDT"       => "MOD04"
+          }
+        }
+      ]
+    );
+
+#
 # Make sure user with 'admin' or 'provider' role get a 400 with missing fields
 #
 $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files' => [ { 'name' => 'myFile' }]})

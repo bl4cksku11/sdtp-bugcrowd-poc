@@ -6,8 +6,7 @@ CREATE TABLE file (
   checksum VARCHAR(256)  NOT NULL,
   size     BIGINT        NOT NULL,
   expires  BIGINT        NOT NULL,
-  extra    TEXT,
-  UNIQUE(name, location, checksum, size)
+  extra    TEXT
 );
 CREATE INDEX idx_file_name ON file(name);
 CREATE INDEX idx_file_expires ON file(expires);
