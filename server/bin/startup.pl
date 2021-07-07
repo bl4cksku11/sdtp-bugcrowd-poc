@@ -468,8 +468,7 @@ $public->put('/files' => sub ($c) {
       my $fileTags = $file->{tags};
       delete($file->{tags});
       $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
-      $db->insert('file', $file);
-      my $fid = $db->select('file', 'fid', $file)->text();
+      my $fid = $db->insert('file', $file, { returning => 'fid' })->text;
       chomp($fid);
       for my $key (keys(%{$fileTags})){
         $db->insert('filetags', { 'fid' => $fid, tag => $key . '=' . $fileTags->{$key} });
