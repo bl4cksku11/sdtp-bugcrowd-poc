@@ -116,10 +116,6 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'subscriber' })
   ->header_like('SDTP-TransactionID' => qr /.+/)
   ->status_is(403);
 
-$t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'provider' })
-  ->header_like('SDTP-TransactionID' => qr /.+/)
-  ->status_is(403);
-
 #
 # Delete pending accounts
 #
@@ -186,10 +182,6 @@ $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
       }
     ]
   );
-
-$t->delete_ok('/sdtp/v1/register/3' => { 'Cert-UID' => 'provider' })
-  ->header_like('SDTP-TransactionID' => qr /.+/)
-  ->status_is(403);
 
 $t->get_ok('/sdtp/v1/register' => { 'Cert-UID' => 'admin' })
   ->status_is(200)

@@ -20,37 +20,22 @@ $t->app->pg->migrations->from_file($FindBin::Bin . '/../../db/test/schema.sql')-
 # Make sure you get unauthorized if you're not admin
 #
 
-$t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' })
-  ->status_is(403);
-
 $t->get_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' })
-  ->status_is(403);
-
-$t->delete_ok('/sdtp/v1/accounts/1' => { 'Cert-UID' => 'provider' })
   ->status_is(403);
 
 $t->delete_ok('/sdtp/v1/accounts/1' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'provider' } => form => { username => 'blah' })
+$t->delete_ok('/sdtp/v1/accounts/1' => { 'Cert-UID' => 'provider' })
   ->status_is(403);
 
 $t->put_ok('/sdtp/v1/accounts' => { 'Cert-UID' => 'subscriber' } => form => { username => 'blah' })
   ->status_is(403);
 
-$t->get_ok('/sdtp/v1/accounts/1/subscriptions' => { 'Cert-UID' => 'provider' })
-  ->status_is(403);
-
 $t->get_ok('/sdtp/v1/accounts/1/subscriptions' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->delete_ok('/sdtp/v1/accounts/1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'provider' })
-  ->status_is(403);
-
 $t->delete_ok('/sdtp/v1/accounts/1/subscriptions/87462a7e-0474-4dfe-b31c-d0596670e0d3' => { 'Cert-UID' => 'subscriber' })
-  ->status_is(403);
-
-$t->put_ok('/sdtp/v1/accounts/1/subscriptions' => { 'Cert-UID' => 'provider' } => form => { 'key' => 'value' })
   ->status_is(403);
 
 $t->put_ok('/sdtp/v1/accounts/1/subscriptions' => { 'Cert-UID' => 'subscriber' } => form => { 'key' => 'value' })

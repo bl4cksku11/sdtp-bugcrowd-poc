@@ -536,6 +536,168 @@ $all->put('/register' => sub ($c) {
 });
 
 #
+# Provider Interface Endpoints
+#
+my $provider = $auth->under('/' => sub($c){
+  # Bypass authorization if not configured
+  if($c->config('allowUnauthenticated')) {
+    return 1;
+  }
+  # Check authorization
+  $c->logDebug('Checking if ' . $c->stash('username') . ' is allowed access to provider interface.');
+  my $result;
+  my $matches;
+  eval{
+    $result = $c->pg->db->select('account', 'role', { username => $c->stash('username'), role => [ 'provider', 'admin' ] } );
+    $matches = $result->arrays();
+  };
+  if($@){
+    $c->logError('Unable to find user ' . $c->stash('username') . ': '. $@);
+    $c->render(text => '', status => 403);
+    return undef;
+  }
+
+  if(@{$matches} != 1){
+    $c->logInfo('User ' . $c->stash('username') . ' is not a provider');
+    $c->render(text => '', status => 403);
+    return undef;
+  }
+
+  $c->stash(role => $matches->[0]->[0]);
+
+  $c->logInfo('User ' . $c->stash('username') . ' authenticated as a ' . $c->stash('role'));
+  return 1;
+});
+
+$provider->get('/register' => sub ($c) {
+  eval{
+    my $result = $c->pg->db->select('pending_accounts', [ 'uid', 'username' ], undef, { -asc => 'username' } )->hashes();
+    return $c->render(json => $result->to_array(), status => 200);
+  };
+  if($@){
+    $c->logError('Error getting list of pending accounts: ' . $@);
+    return $c->render(text => '', status => 400);
+  };
+});
+
+$provider->delete('/register/:uid'  => [ uid => qr/\d+/ ] => sub ($c) {
+  eval{
+    $c->pg->db->delete('pending_accounts', { uid => $c->param('uid') });
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting ' . $c->param('uid') . ': ' .$@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
+$provider->get('/accounts' => sub ($c) {
+  eval{
+    my $result = $c->pg->db->select('account', [ 'uid', 'username', 'role' ])->hashes();
+    return $c->render(json => $result->to_array(), status => 200);
+  };
+  if($@){
+    $c->logError('Error getting list of accounts: ' . $@);
+    return $c->render(text => '', status => 500);
+  }
+});
+
+$provider->delete('/accounts/:uid' => [ uid => qr/\d+/ ] => sub ($c){
+  eval{
+    if($c->stash('role') eq 'provider'){
+      if($c->pg->db->delete('account', { uid => $c->param('uid'), role => 'subscriber' })->rows() == 0){
+        # Ugly but assuming that if nothing was deleted it's because role wasn't subscriber rather than uid doesn't exist
+        return $c->render(text => '', status => 403);
+      }
+    }
+    else{
+      $c->pg->db->delete('account', { uid => $c->param('uid') });
+    }
+    $c->logInfo('User ' . $c->param('uid') . ' deleted');
+    return $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting ' . $c->param('uid') . ': ' . $@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
+$provider->put('/accounts' => sub ($c){
+  eval{
+    if($c->stash('role') eq 'provider' && $c->req->param('role') ne 'subscriber'){
+      $c->logError('Refusing to create ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' as request comes from a provider');
+      return $c->render(text => '', status => 403);
+    }
+    die 'Username not specified' unless defined($c->req->param('username'));
+    $c->pg->db->insert('account', { username => $c->req->param('username'), role => $c->req->param('role') });
+    $c->logInfo('User ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' created');
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error creating account ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
+    $c->render(text => '', status => 400);
+  }
+});
+
+$provider->get('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c){
+  eval{
+    my $result = $c->pg->db->select( [ 'subscription' ],
+                                     [ 'tag', 'sid' ],
+                                     { 'uid' => $c->param('uid') }
+                                   );
+    my %subscriptions;
+    while(my $next = $result->hash){
+      if($next->{tag} eq ""){
+        $subscriptions{$next->{sid}}->{""} = "";
+      }
+      else{
+        my ($key,$value) = $next->{tag} =~ /(.*)=(.*)/;
+        $subscriptions{$next->{sid}}->{$key} = $value;
+      }
+    }
+    return $c->render(json => \%subscriptions, status => 200);
+  };
+  if($@){
+    $c->logError('Error getting subscriptions for account ' . $c->req->param('username') . ': ' . $@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
+$provider->delete('/accounts/:uid/subscriptions/:sid' => [ uid => qr/\d+/, sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
+  eval{
+    $c->pg->db->delete('subscription', { sid => $c->param('sid'), uid => $c->param('uid') });
+    $c->logInfo('Subscription ' . $c->param('sid') . ' deleted');
+    return $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error deleting subscription ' . $c->param('sid') . ' from ' . $c->param('uid') . ': ' . $@);
+    return $c->render(text => '', status => 400);
+  }
+});
+
+$provider->put('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c) {
+  eval{
+    my $db = $c->pg->db;
+    my $uid = $db->select('account', ['uid'], { username => $c->req->param('username') })->text;
+    chomp($uid);
+    my $tx = $db->begin;
+    my $sid = uuid_to_string(create_uuid(UUID_V4));
+    my $tags = $c->req->params->to_hash;
+    delete($tags->{username});
+    for my $key (keys(%{$tags})){
+      $db->insert('subscription', { uid => $c->param('uid'), sid => $sid, tag => $key . '=' . $tags->{$key} });
+    }
+    $tx->commit();
+    $c->logInfo('Subscription ' . $sid . ' created');
+    $c->render(text => '', status => 204);
+  };
+  if($@){
+    $c->logError('Error adding subscriptions for ' . $c->req->param('username') . ': ' . $@);
+    $c->render(text => '', status => 400);
+  }
+});
+
+#
 # Admin interface endpoints
 #
 my $admin = $auth->under('/' => sub ($c){
@@ -563,122 +725,6 @@ my $admin = $auth->under('/' => sub ($c){
 
   $c->logInfo('User ' . $c->stash('username') . ' authenticated as an admin');
   return 1;
-});
-
-$admin->get('/register' => sub ($c) {
-  eval{
-    my $result = $c->pg->db->select('pending_accounts', [ 'uid', 'username' ], undef, { -asc => 'username' } )->hashes();
-    return $c->render(json => $result->to_array(), status => 200);
-  };
-  if($@){
-    $c->logError('Error getting list of pending accounts: ' . $@);
-    return $c->render(text => '', status => 400);
-  };
-});
-
-$admin->delete('/register/:uid'  => [ uid => qr/\d+/ ] => sub ($c) {
-  eval{
-    $c->pg->db->delete('pending_accounts', { uid => $c->param('uid') });
-    $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Error deleting ' . $c->param('uid') . ': ' .$@);
-    return $c->render(text => '', status => 400);
-  }
-});
-
-$admin->get('/accounts' => sub ($c) {
-  eval{
-    my $result = $c->pg->db->select('account', [ 'uid', 'username', 'role' ])->hashes();
-    return $c->render(json => $result->to_array(), status => 200);
-  };
-  if($@){
-    $c->logError('Error getting list of accounts: ' . $@);
-    return $c->render(text => '', status => 500);
-  }
-});
-
-$admin->delete('/accounts/:uid' => [ uid => qr/\d+/ ] => sub ($c){
-  eval{
-    $c->pg->db->delete('account', { uid => $c->param('uid') });
-    $c->logInfo('User ' . $c->param('uid') . ' deleted');
-    return $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Error deleting ' . $c->param('uid') . ': ' . $@);
-    return $c->render(text => '', status => 400);
-  }
-});
-
-$admin->put('/accounts' => sub ($c){
-  eval{
-    die 'Username not specified' unless defined($c->req->param('username'));
-    $c->pg->db->insert('account', { username => $c->req->param('username'), role => $c->req->param('role') });
-    $c->logInfo('User ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' created');
-    $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Error creating account ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ': ' . $@);
-    $c->render(text => '', status => 400);
-  }
-});
-
-$admin->get('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c){
-  eval{
-    my $result = $c->pg->db->select( [ 'subscription' ],
-                                     [ 'tag', 'sid' ],
-                                     { 'uid' => $c->param('uid') }
-                                   );
-    my %subscriptions;
-    while(my $next = $result->hash){
-      if($next->{tag} eq ""){
-        $subscriptions{$next->{sid}}->{""} = "";
-      }
-      else{
-        my ($key,$value) = $next->{tag} =~ /(.*)=(.*)/;
-        $subscriptions{$next->{sid}}->{$key} = $value;
-      }
-    }
-    return $c->render(json => \%subscriptions, status => 200);
-  };
-  if($@){
-    $c->logError('Error getting subscriptions for account ' . $c->req->param('username') . ': ' . $@);
-    return $c->render(text => '', status => 400);
-  }
-});
-
-$admin->delete('/accounts/:uid/subscriptions/:sid' => [ uid => qr/\d+/, sid => qr/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/ ] => sub ($c){
-  eval{
-    $c->pg->db->delete('subscription', { sid => $c->param('sid'), uid => $c->param('uid') });
-    $c->logInfo('Subscription ' . $c->param('sid') . ' deleted');
-    return $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Error deleting subscription ' . $c->param('sid') . ' from ' . $c->param('uid') . ': ' . $@);
-    return $c->render(text => '', status => 400);
-  }
-});
-
-$admin->put('/accounts/:uid/subscriptions' => [ uid => qr/\d+/ ] => sub ($c) {
-  eval{
-    my $db = $c->pg->db;
-    my $uid = $db->select('account', ['uid'], { username => $c->req->param('username') })->text;
-    chomp($uid);
-    my $tx = $db->begin;
-    my $sid = uuid_to_string(create_uuid(UUID_V4));
-    my $tags = $c->req->params->to_hash;
-    delete($tags->{username});
-    for my $key (keys(%{$tags})){
-      $db->insert('subscription', { uid => $c->param('uid'), sid => $sid, tag => $key . '=' . $tags->{$key} });
-    }
-    $tx->commit();
-    $c->logInfo('Subscription ' . $sid . ' created');
-    $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Error adding subscriptions for ' . $c->req->param('username') . ': ' . $@);
-    $c->render(text => '', status => 400);
-  }
 });
 
 $admin->get('/config' => sub ($c) {
