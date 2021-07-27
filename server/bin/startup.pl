@@ -3,7 +3,7 @@
 use Mojolicious::Lite -signatures;
 use Mojo::Pg;
 use Mojo::SQLite;
-use Mojo::JSON qw(decode_json);
+use Mojo::JSON qw(decode_json encode_json);
 use Mojo::IOLoop;
 use Time::ParseDate;
 use Time::Seconds;
@@ -368,6 +368,11 @@ $public->get('/files' => sub ($c) {
 
   my $fileList = $c->fileList($c->stash('username'), $maxFiles, $startFileID, $tags);
 
+  for my $file (@{$fileList}) {
+    $file->{extra} = decode_json($file->{extra}) if defined($file->{extra});
+    delete($file->{extra}) if not defined($file->{extra});
+  }
+
   if(scalar(@{$fileList}) > 0){
     $c->logInfo('Returning ' . scalar(@{$fileList}) . ' results');
     return $c->render(json => $fileList);
@@ -468,6 +473,9 @@ $public->put('/files' => sub ($c) {
       my $fileTags = $file->{tags};
       delete($file->{tags});
       $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
+      if(defined($file->{extra})) {
+        $file->{extra} = encode_json($file->{extra});
+      }
       my $fid = $db->insert('file', $file, { returning => 'fid' })->text;
       chomp($fid);
       for my $key (keys(%{$fileTags})){
