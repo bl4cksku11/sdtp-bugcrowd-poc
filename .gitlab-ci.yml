@@ -1,8 +1,8 @@
 stages:
   - test
-  - deploy
   - build
-  - package
+  - deploy
+
 
 workflow:
   rules:
@@ -170,11 +170,17 @@ Config Tests - Postgres:
   script:
     - prove -l -v server/test/config.t
 
-Test Deploy:
-  stage: deploy
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
+Build:
+  stage: build
+  image: gcr.io/kaniko-project/executor:debug
+  rules:
+    - if: '$CI_COMMIT_TAG == null'
+      variables:
+        IMAGE_TAG: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+    - if: $CI_COMMIT_TAG
+      variables:
+        IMAGE_TAG: ${CI_COMMIT_TAG}
+  needs: []
   before_script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
@@ -183,25 +189,28 @@ Test Deploy:
       /kaniko/executor
       --context ${CI_PROJECT_DIR}
       --dockerfile ${CI_PROJECT_DIR}/docker/Dockerfile
-      --destination ${CI_REGISTRY_IMAGE}:${CI_COMMIT_BRANCH}.$(date -u +%Y%m%d%H%M%S)
-  rules:
-    - if: '$CI_COMMIT_TAG == null'
-  needs: []
+      --destination ${CI_REGISTRY_IMAGE}:${IMAGE_TAG}
+      --destination ${CI_REGISTRY_IMAGE}:${IMAGE_TAG%.*}
 
 Deploy:
   stage: deploy
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  before_script:
-    - mkdir -p /kaniko/.docker
-    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-  script:
-    - >
-      /kaniko/executor
-      --context ${CI_PROJECT_DIR}
-      --dockerfile ${CI_PROJECT_DIR}/docker/Dockerfile
-      --destination ${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}
-      --destination ${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG%.*}
+  variables:
+    UPSTREAM_PROJECT_PATH: $CI_PROJECT_PATH
+    UPSTREAM_COMMIT_SHA: $CI_COMMIT_SHA
+    UPSTREAM_WEBSITE: sdtp
   rules:
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      variables:
+        UPSTREAM_ENVIRONMENT: stage
+        UPSTREAM_IMAGE: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
     - if: $CI_COMMIT_TAG
+      variables:
+        UPSTREAM_ENVIRONMENT: prod
+        UPSTREAM_IMAGE: ${CI_COMMIT_TAG}
+  needs:
+    - job: Build
+      artifacts: false
+  trigger:
+    project: infrastructure/APS/pods/web-deploy
+    branch: main
+    strategy: depend
