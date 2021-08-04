@@ -5,8 +5,9 @@ use Mojo::Pg;
 use Mojo::SQLite;
 use Mojo::JSON qw(decode_json encode_json);
 use Mojo::IOLoop;
-use Time::ParseDate;
+use Date::Parse;
 use Time::Seconds;
+use DateTime;
 use UUID::Tiny ':std';
 use FindBin;
 use MIME::Base64 qw(decode_base64url);
@@ -297,6 +298,7 @@ helper fileList => sub($c, $username, $maxFiles, $firstFile, $tags) {
     my $db = $c->pg->db;
     my $results = $db->query($query, @queryParameters);
     while(my $next = $results->hash) {
+      $next->{expires} = DateTime->from_epoch(epoch => $next->{expires})->ymd('-');
       $c->fileTags($next);
       push(@{$fileList}, $next);
     }
@@ -472,7 +474,16 @@ $public->put('/files' => sub ($c) {
       delete($file->{fid});
       my $fileTags = $file->{tags};
       delete($file->{tags});
-      $file->{expires} = time() + $c->config('expiration') unless $file->{expires};
+      if(defined($file->{expires})){
+        $c->logDebug('Expiration before: ' . $file->{expires} . ' for ' . $file->{name});
+        if($file->{expires} !~ /^\d+$/){
+          $file->{expires} = str2time($file->{expires});
+        }
+        $c->logDebug('Expiration after: ' . $file->{expires} . ' for ' . $file->{name});
+      } else {
+        $c->logDebug('Using default expiration for ' . $file->{name});
+        $file->{expires} = time() + $c->config('expiration');
+      }
       if(defined($file->{extra})) {
         $file->{extra} = encode_json($file->{extra});
       }
