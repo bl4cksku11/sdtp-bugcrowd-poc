@@ -42,7 +42,7 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin' })
     [
       {
         "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "expires"  => 15780001,
+        "expires"  => '1970-07-02',
         "fileid"   => 2,
         "name"     => "file2",
         "size"     => 0,
@@ -100,7 +100,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         'location' => 'http://google.com',
         'checksum' => 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size'     => 0,
-        'expires'  => 15780001,
+        'expires'  => '15780001',
         'tags'     => {
           'Collection' => '6',
           'ESDT'       => 'MOD04'
@@ -112,7 +112,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         'location' => 'http://yahoo.com',
         'checksum' => 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size'     => 0,
-        'expires'  => 15780001,
+        'expires'  => '1970-07-02 15:20:01',
         'tags'     => {
           'Collection' => '7',
           'ESDT'       => 'MOD04'
@@ -143,7 +143,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
       [
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "fileid"   => 2,
           "name"     => "file2",
           "size"     => 0,
@@ -154,7 +154,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "extra"    => 'some data for extra field',
           "fileid"   => 3,
           "name"     => "file3",
@@ -166,7 +166,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "extra"    => { 'some' => 'data' },
           "fileid"   => 4,
           "name"     => "file4",
@@ -178,7 +178,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "fileid"   => 5,
           "name"     => "file5",
           "size"     => 0,
@@ -214,7 +214,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
       [
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "fileid"   => 2,
           "name"     => "file2",
           "size"     => 0,
@@ -225,7 +225,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "extra"    => 'some data for extra field',
           "fileid"   => 3,
           "name"     => "file3",
@@ -237,7 +237,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "extra"    => { 'some' => 'data' },
           "fileid"   => 4,
           "name"     => "file4",
@@ -249,7 +249,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "fileid"   => 5,
           "name"     => "file5",
           "size"     => 0,
@@ -260,7 +260,7 @@ $t->put_ok('/sdtp/v1/files' => { 'Cert-UID' => 'provider' } => json => { 'files'
         },
         {
           "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-          "expires"  => 15780001,
+          "expires"  => '1970-07-02',
           "fileid"   => 6,
           "name"     => "file3",
           "size"     => 0,

@@ -24,7 +24,7 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin'})
     [
       {
         "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "expires"  => 15780000,
+        "expires"  => '1970-07-02',
         "fileid"   => 1,
         "name"     => "file1",
         "size"     => 0,
@@ -36,7 +36,7 @@ $t->get_ok('/sdtp/v1/files' => { 'Cert-UID' => 'admin'})
       },
       {
         "checksum" => "md5:d41d8cd98f00b204e9800998ecf8427e",
-        "expires"  => 15780001,
+        "expires"  => '1970-07-02',
         "fileid"   => 2,
         "name"     => "file2",
         "size"     => 0,
