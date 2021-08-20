@@ -18,6 +18,7 @@ plugin 'Config' => { file => $FindBin::Bin . '/../conf/sdtp.conf',
                      default => {
                        maxFiles => 10000,
                        expiration => 15552000,
+                       registerExpiration => 604800,
                        cleanup => 86400,
                        enablePublic => 1,
                        allowUnauthenticated => 0
