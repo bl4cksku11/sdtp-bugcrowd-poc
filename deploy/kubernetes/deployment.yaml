@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: sdtp
+  name: sdtp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sdtp
+  template:
+    metadata:
+      labels:
+        app: sdtp
+    spec:
+      containers:
+        - name: sdtp
+          imagePullPolicy: Always
+          image: sdtp
+          ports:
+            - containerPort: 80
