@@ -10,6 +10,10 @@ This repository includes:
 * An [OpenAPI](doc/openapi.yaml) description of the SDTP API
 * A reference SDTP server
 
+# SQLite Deprecation
+**Warning:** We are planning on deprecating SQLite support. Please create
+an issue if you have questions or concerns regarding this change.
+
 # SDTP Reference Server
 
 The reference implementation is made up of containers that implement

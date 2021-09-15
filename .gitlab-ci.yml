@@ -194,24 +194,67 @@ Build:
 
 Deploy:
   stage: deploy
-  variables:
-    UPSTREAM_PROJECT_PATH: $CI_PROJECT_PATH
-    UPSTREAM_COMMIT_SHA: $CI_COMMIT_SHA
-    UPSTREAM_PROJECT_NAME: $CI_PROJECT_NAME
-    UPSTREAM_DEPLOY: $DEPLOY_FILE
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
+  environment:
+    name: ${DEPLOY_ENV}
+    kubernetes:
+      namespace: web-${DEPLOY_ENV}
+    on_stop: Stop Deploy
   rules:
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+      variables:
+        DEPLOY_ENV: test
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
     - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       variables:
-        UPSTREAM_ENVIRONMENT: stage
-        UPSTREAM_IMAGE: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+        DEPLOY_ENV: stage
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
     - if: $CI_COMMIT_TAG
       variables:
-        UPSTREAM_ENVIRONMENT: prod
-        UPSTREAM_IMAGE: ${CI_COMMIT_TAG}
+        DEPLOY_ENV: prod
+        IMAGE_VERSION: ${CI_COMMIT_TAG}
   needs:
     - job: Build
       artifacts: false
-  trigger:
-    project: infrastructure/APS/pods/web-deploy
-    branch: main
-    strategy: depend
+  script:
+    - kustomize create --resources deploy/kubernetes/deployment.yaml
+    - kustomize edit add annotation app.gitlab.com/env:${CI_ENVIRONMENT_SLUG} app.gitlab.com/app:${CI_PROJECT_PATH_SLUG}
+    - kustomize edit set image sdtp=${CI_REGISTRY_IMAGE}:${IMAGE_VERSION}
+    - kustomize edit add transformer ${ANNOTATOR}
+    - kustomize build --load-restrictor LoadRestrictionsNone
+    - kustomize build --load-restrictor LoadRestrictionsNone | kubectl apply -f -
+    - kubectl get deployments -l app=sdtp -o name |
+      xargs -n 1 kubectl rollout status --watch --timeout 300s
+
+Stop Deploy:
+  stage: deploy
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
+  environment:
+    name: ${DEPLOY_ENV}
+    kubernetes:
+      namespace: web-${DEPLOY_ENV}
+    action: stop
+  rules:
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+      variables:
+        DEPLOY_ENV: test
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      variables:
+        DEPLOY_ENV: stage
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+      when: manual
+      allow_failure: true
+    - if: $CI_COMMIT_TAG
+      variables:
+        DEPLOY_ENV: prod
+        IMAGE_VERSION: ${CI_COMMIT_TAG}
+      when: manual
+      allow_failure: true
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - kubectl get deployments,configmaps,services -l app=sdtp -o name |
+      xargs -n 1 kubectl delete
