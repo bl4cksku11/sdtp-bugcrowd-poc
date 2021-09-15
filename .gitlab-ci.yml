@@ -217,7 +217,7 @@ Deploy:
     - job: Build
       artifacts: false
   script:
-    - kustomize create --resources deploy/kubernetes/deployment.yaml
+    - kustomize create --resources deploy/kubernetes/deployment.yaml,deploy/kubernetes/service.yaml
     - kustomize edit add annotation app.gitlab.com/env:${CI_ENVIRONMENT_SLUG} app.gitlab.com/app:${CI_PROJECT_PATH_SLUG}
     - kustomize edit set image sdtp=${CI_REGISTRY_IMAGE}:${IMAGE_VERSION}
     - kustomize edit add transformer ${ANNOTATOR}
