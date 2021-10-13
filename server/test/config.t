@@ -55,15 +55,6 @@ $t->put_ok('/sdtp/v1/config/cleanup/10' => { 'Cert-UID' => 'provider' })
 $t->put_ok('/sdtp/v1/config/cleanup/10' => { 'Cert-UID' => 'subscriber' })
   ->status_is(403);
 
-$t->put_ok('/sdtp/v1/config/database/sqlite')
-  ->status_is(401);
-
-$t->put_ok('/sdtp/v1/config/database/sqlite' => { 'Cert-UID' => 'provider' })
-  ->status_is(403);
-
-$t->put_ok('/sdtp/v1/config/database/sqlite' => { 'Cert-UID' => 'subscriber' })
-  ->status_is(403);
-
 $t->put_ok('/sdtp/v1/config/database/postgres')
   ->status_is(401);
 

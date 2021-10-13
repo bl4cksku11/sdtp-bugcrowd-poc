@@ -9,166 +9,20 @@ workflow:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH
 
-Basic Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/basic.t
-
-Basic Tests - Postgres:
+Test:
   stage: test
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
   services:
     - postgres:12
+  parallel:
+    matrix:
+      - COMPONENT: [ admin, basic, config, db, expire, file, fileList, pendingAccounts, provider ]
   variables:
     POSTGRES_PASSWORD: test
   before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
     - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
   script:
-    - prove -l -v server/test/basic.t
-
-File List Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/fileList.t
-
-File List Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    - prove -l -v server/test/fileList.t
-
-File Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/file.t
-
-File Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    - prove -l -v server/test/file.t
-
-Expire Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/expire.t
-
-Expire Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    - prove -l -v server/test/expire.t
-
-Account Registration Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    prove -l -v server/test/pendingAccounts.t
-
-Account Registration Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    prove -l -v server/test/pendingAccounts.t
-
-Admin Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/admin.t
-
-Admin Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    - prove -l -v server/test/admin.t
-
-Config Tests - SQLite:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir database /nginx /certs
-  script:
-    - prove -l -v server/test/config.t
-
-Config Tests - Postgres:
-  stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
-  services:
-    - postgres:12
-  variables:
-    POSTGRES_PASSWORD: test
-  before_script:
-    - dpkg -i docker/libsqlite3-0_3.35.5-1_amd64.deb
-    - mkdir /nginx /certs
-    - mv server/conf/postgres.conf server/conf/sdtp.conf
-  script:
-    - prove -l -v server/test/config.t
+    - prove -l -v server/test/${COMPONENT}.t
 
 Build:
   stage: build
@@ -215,6 +69,8 @@ Deploy:
         IMAGE_VERSION: ${CI_COMMIT_TAG}
   needs:
     - job: Build
+      artifacts: false
+    - job: Test
       artifacts: false
   script:
     - kustomize create --resources deploy/kubernetes/deployment.yaml,deploy/kubernetes/service.yaml

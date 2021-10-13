@@ -38,22 +38,17 @@ helper logError => sub ($c, $message) { $c->app->log->error('[' . $c->stash('req
 #
 sub defineDB {
   if(defined(app->config('database'))){
-    if(app->config('database') eq 'sqlite'){
-      helper pg => sub ($c) { state $pg = Mojo::SQLite->new($FindBin::Bin . '/../../database/sqlite.db') };
-      return 1;
-    }elsif(app->config('database') eq 'postgres'){
-      helper pg => sub ($c) {
-        state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect'));
-        eval{
-          $pg->db->ping();
-        };
-        if($@){
-          $pg->from_string('postgresql://' . $c->config('postgresConnect'));
-        }
-        $pg;
+    helper pg => sub ($c) {
+      state $pg = Mojo::Pg->new('postgresql://' . $c->config('postgresConnect'));
+      eval{
+        $pg->db->ping();
       };
-      return 1;
-    }
+      if($@){
+        $pg->from_string('postgresql://' . $c->config('postgresConnect'));
+      }
+      $pg;
+    };
+    return 1;
   }
   return 0;
 }
@@ -118,11 +113,7 @@ app->hook(before_server_start => sub ($server, $app) {
   if(defined($app->config('database'))){
     $app->log->info('Checking Database');
     my $pg = $app->pg;
-    if($app->config('database') eq 'sqlite'){
-      $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-    } elsif ($app->config('database') eq 'postgres'){
-      $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
-    }
+    $pg->migrations->from_file($FindBin::Bin . '/../../db/postgres/schema.sql');
     if($pg->db->ping){
       $app->log->info('Database connection verified');
     } else {
@@ -643,6 +634,7 @@ $provider->delete('/accounts/:uid' => [ uid => qr/\d+/ ] => sub ($c){
 
 $provider->put('/accounts' => sub ($c){
   eval{
+    die 'Role not specified' unless defined($c->req->param('role'));
     if($c->stash('role') eq 'provider' && $c->req->param('role') ne 'subscriber'){
       $c->logError('Refusing to create ' . $c->req->param('username') . ' with role ' . $c->req->param('role') . ' as request comes from a provider');
       return $c->render(text => '', status => 403);
@@ -785,26 +777,6 @@ $admin->put('/config/cleanup/:cleanup' => [ cleanup => qr/\d+/ ] => sub ($c) {
   };
   if($@){
     $c->logError('Failed to write cleanup configuration: ' . $@);
-    $c->render(text => '', status => 500);
-  }
-});
-
-$admin->put('/config/database/sqlite' => sub ($c) {
-  $c->logInfo('Updating DB to sqlite');
-  eval{
-    $c->config({ database => 'sqlite' });
-    defineDB();
-    my $pg = $c->pg;
-    die 'Unable to connect to database' unless $pg->db->ping;
-    $pg->migrations->from_file($FindBin::Bin . '/../../db/sqlite/schema.sql');
-    $c->logInfo('Current DB version: ' . $pg->migrations->active);
-    $c->logInfo('Latest DB version:  ' . $pg->migrations->latest);
-    $pg->migrations->migrate() unless $pg->migrations->active >= $pg->migrations->latest;
-    $c->writeConfig();
-    $c->render(text => '', status => 204);
-  };
-  if($@){
-    $c->logError('Failed to write SQLite configuration: ' . $@);
     $c->render(text => '', status => 500);
   }
 });
