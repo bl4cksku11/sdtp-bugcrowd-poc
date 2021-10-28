@@ -1,0 +1,221 @@
+from flask    import Response
+from flask    import g
+from flask    import current_app
+from flask    import redirect
+from flask    import send_file
+from flask    import request
+from flask    import jsonify
+from schema   import Schema
+from schema   import And
+from schema   import Use
+from schema   import Or
+from schema   import Optional
+from schema   import SchemaError
+from datetime import datetime
+
+import psycopg2
+import json
+
+def getFile(fileID):
+  current_app.logger.info('Locating file %s for %s', fileID, g.username)
+  try:
+    with g.db:
+      with g.db.cursor() as curs:
+        curs.execute(
+          """
+            SELECT location FROM subfiles, file, account WHERE
+            subfiles.fid = file.fid AND subfiles.uid = account.uid AND account.username = %(username)s AND subfiles.fid = %(fileID)s
+          """,
+          { 'username': g.username, 'fileID': fileID }
+        )
+        if curs.rowcount == 1:
+          location = curs.fetchone()[0]
+          current_app.logger.info('Location found at %s', location)
+          if str.startswith(location, 'nginx:'):
+            resp = Response('', status=200, mimetype='text/plain')
+            resp.headers['X-Accel-Redirect'] = location[6:]
+          elif str.startswith(location, 'apache:'):
+            resp = Response('', status=200, mimetype='text/plain')
+            resp.headers['X-Sendfile'] = location[7:]
+          elif str.startswith(location, 'file:'):
+            resp = send_file(location[5:])
+          else:
+            resp = redirect(location, code=302)
+        else:
+          current_app.logger.info('Location not found')
+          resp = Response('', status=404, mimetype='text/plain')
+  except psycopg2.OperationalError as err: # pragma: no cover
+    current_app.log.error('DB error while locating: %s', str(err))
+    resp = Response('', status = 404)
+  return resp
+
+def deleteFile(fileID, endFileID = None):
+  if not endFileID:
+    endFileID=fileID
+  current_app.logger.info('User %s requested delete of file IDs between %s and %s', g.username, fileID, endFileID)
+  try:
+    with g.db:
+      with g.db.cursor() as curs:
+        curs.execute(
+          """
+            DELETE FROM subfiles WHERE subfiles.uid IN 
+            (SELECT uid FROM account where username = %(username)s) AND
+            subfiles.fid between %(fileID)s AND %(endFileID)s
+          """,
+          { 'username': g.username, 'fileID': fileID, 'endFileID': endFileID }
+        )
+        resp = Response('', status = 204)
+  except psycopg2.OperationalError as err: # pragma: no cover
+    current_app.logger.error('DB error deleting file IDs: %s', str(err))
+    resp = Response('', status = 404)
+  return resp
+
+def listFiles():
+  try:
+    startFileID = int(request.args.get('startfileid', 0))
+    maxFiles    = int(request.args.get('maxfiles', current_app.config['SDTP']['maxFiles']))
+    maxFiles    = min(maxFiles, current_app.config['SDTP']['maxFiles'])
+  except ValueError as err:
+    current_app.logger.error('Error converting to integer: %s', str(err))
+    return Response('', status = 400)
+
+  tags = [ k + '=' + v for k,v in request.args.items() if k not in ['startfileid', 'maxfiles'] ]
+
+  # Implement division operator from example at https://studytonight.com/dbms/division-operator.php
+  # First we get all subscribed files
+  # Then we create a cross product with tags limited by user request (or null if no limits by user)
+  # Then we find all files that don't have the required tags
+  # Finally we find all files that are not in the list of files missing required tags
+  current_app.logger.info('Listing files for %s with %s tags: %s', g.username, len(tags), ','.join(tags))
+  tagLimit = [ 'SELECT null AS tag' ]
+  for tag in tags:
+    tagLimit.append('SELECT %s AS tag')
+  tagQuery = ' union all '.join(tagLimit)
+
+  current_app.logger.debug('Tag limit query is: %s', tagQuery)
+
+  query = """
+  SELECT fid AS fileid, name, checksum, size, TO_CHAR(expires, 'YYYY-MM-DD') as expires, extra FROM file WHERE fid in (
+    SELECT fid FROM subfiles, account WHERE subfiles.uid = account.uid AND account.username = %s AND fid not in (
+      SELECT * FROM (
+        SELECT DISTINCT(fid) FROM (
+          SELECT fid, tag FROM (
+            SELECT fid FROM subfiles, account WHERE account.username = %s AND subfiles.uid = account.uid
+          ) AS first_alias, ({}) AS second_alias
+        ) AS files_and_tags WHERE NOT EXISTS (
+          SELECT fid, tag FROM filetags WHERE files_and_tags.fid = filetags.fid AND (files_and_tags.tag IS NULL OR files_and_tags.tag = filetags.tag)
+        )
+      ) AS exclude_file WHERE exclude_file.fid = subfiles.fid
+    ) AND subfiles.fid > %s LIMIT %s
+  ) ORDER BY fid 
+  """.format(tagQuery)
+
+  queryParameters = [ g.username, g.username ] + tags + [ startFileID, maxFiles ]
+
+  current_app.logger.debug('Final query is %s with params %s', query, ','.join(str(x) for x in queryParameters))
+
+  try:
+    with g.db:
+      with g.db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curs:
+        curs.execute(query, queryParameters)
+        fileList = curs.fetchall()
+        current_app.logger.info('Returning %s files', len(fileList))
+        for f in fileList:
+          if not f['extra']:
+            del f['extra']
+          else:
+            f['extra'] = json.loads(f['extra'])
+          curs.execute('SELECT tag FROM filetags WHERE fid = %(fid)s', { 'fid': f['fileid'] })
+          fileTags = curs.fetchall()
+          f['tags'] = {}
+          for tag in fileTags:
+            kv = tag['tag'].split('=', 1)
+            f['tags'][kv[0]] = kv[1]
+        return jsonify(fileList)
+  except psycopg2.OperationalError as err: # pragma: no cover
+    current_app.logger.error('DB error: ', str(err))
+    return Response('', 500)
+    
+def storeFile():
+  current_app.logger.info('Put request by user %s with role %s', g.username, g.role)
+  if g.role not in [ 'provider', 'admin' ]:
+    current_app.logger.info('User does not have admin or provider role')
+    return Response('', status = 403)
+  try:
+    schema = Schema( 
+      { 
+        'files' : [ {
+          'name':     str,
+          'location': str,
+          'checksum': str,
+          'size':     lambda n: n >= 0,
+          'expires': Or(
+            And(int, Use(lambda n: datetime.fromtimestamp(n))),
+            And(str, Use(lambda n: datetime.fromisoformat(n)))
+          ),
+          Optional('tags',  default = {}): { str: str },
+          Optional('extra', default = None): object
+        } ]
+      }
+    )
+    fileList = schema.validate(request.get_json(force=True, silent=True))
+  except SchemaError as err:
+    current_app.logger.error('Parsing request failed: %s', str(err))
+    return Response('', status = 400)
+
+  try:
+    with g.db:
+      with g.db.cursor() as curs:
+        for file in fileList['files']:
+          current_app.logger.debug('Working on file %s', file['name'])
+          fileTags = file.pop('tags')
+          if file['extra']:
+            file['extra'] = json.dumps(file['extra'])
+          curs.execute(
+            """
+              INSERT INTO file (name, location, checksum, size, expires, extra) 
+              VALUES (%(name)s, %(location)s, %(checksum)s, %(size)s, %(expires)s, %(extra)s) RETURNING fid
+            """,
+            file
+          )
+          fid = curs.fetchone()[0]
+          for k,v in fileTags.items():
+            curs.execute("INSERT INTO filetags (fid, tag) VALUES %s", [(fid, k + '=' + v)])
+          # Implement division operator similar to example at https://studytonight.com/dbms/division-operator.php
+          # This is similar to the above division operator but simpler
+          # First list all tags in this file as a single column table
+          # Next select all subscription IDs which have tags not listed in the above table
+          # Next select all subscription IDs not in the above list of subscriptions
+          # Finally insert the fileID for this file with the uid from the above subscriptions into subfiles table
+
+          # For each tag in file create 'select %s as tag' and then join them togehter with 'union all'
+          # End result is 'select %s as tag  union all select %s as tag ...' for each tag + 1
+          # tagLimit = [ 'SELECT %s AS tag' ]
+          queryParams = [ k + '=' + v for k,v in fileTags.items() ]
+          queryParams.insert(0, '')
+          queryParams.insert(0, fid)
+          tagLimit = [ 'SELECT %s AS tag' ] * ( len(queryParams)-1)
+          query = """
+              INSERT INTO subfiles
+                SELECT uid, %s as fid FROM subscription WHERE sid NOT IN (
+                  SELECT sid FROM subscription WHERE tag NOT IN (
+                    {}
+                  )
+                )
+          """.format(' UNION ALL '.join(tagLimit))
+          #for k,v in queryParams:
+          #  tagLimit.append('SELECT %s AS tag')
+          current_app.logger.debug('Query is %s', query)
+          current_app.logger.debug('Query parameters are %s', ','.join(str(x) for x in queryParams))
+
+          curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
+          current_app.logger.debug('Admin has %s subfiles before', curs.fetchone()[0])
+
+          curs.execute(query, queryParams)
+          curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
+          current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
+
+        return Response('', status = 204)
+  except psycopg2.OperationalError as err: # pragma: no cover
+    current_app.logger.error('DB error: ', str(err))
+    return Response('', 500)

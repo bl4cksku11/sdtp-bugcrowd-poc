@@ -1,0 +1,343 @@
+import pytest
+import bin.startup
+from flask import json
+
+@pytest.mark.parametrize('header, queryParams, respCode, respBody', [
+  (None,                  None,      401, None),
+  ({'Cert-UID': 'fake'},  None,      403, None),
+  ({'Cert-UID': 'admin'}, None,      200, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'provider'}, None,  200, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'subscriber'}, None, 200, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'provider'}, {'ESDT': 'MOD04'}, 200, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'provider'}, {'Collection': '6', 'ESDT': 'MOD04'}, 200, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'provider'}, {'Collection': '5'}, 200, []),
+  ({'Cert-UID': 'provider'}, {'Collection': '5', 'ESDT': 'MOD04'}, 200, []),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 'foo'}, 400, []),
+  ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, []),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 1},      200, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 10},      200, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ({'Cert-UID': 'admin'}, {'startfileid': 1},      200, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+])
+def test_listFiles(client, header, queryParams, respCode, respBody):
+  response = client.get('/sdtp/v1/files', headers = header, query_string = queryParams)
+  assert response.status_code == respCode
+  if respBody:
+    jsdata = json.loads(response.data)
+    assert jsdata == respBody
+
+@pytest.mark.parametrize('header, fileID, respCode, respHeader, contents', [
+  ( None,                       1, 401, None,               None),
+  ( {'Cert-UID': 'fake'},       1, 403, None,               None),
+  ( {'Cert-UID': 'admin'},      1, 200, 'X-Accel-Redirect', '/file1/location'),
+  ( {'Cert-UID': 'provider'},   2, 200, 'X-Sendfile',       '/file2/location'),
+  ( {'Cert-UID': 'subscriber'}, 4, 302, 'Location',         'http://www.google.com'),
+  ( {'Cert-UID': 'subscriber'}, 3, 200, None,               None),
+  ( {'Cert-UID': 'provider'},   1, 404, None,               None),
+])
+def test_file_access(client, header, fileID, respCode, respHeader, contents) :
+  response = client.get('/sdtp/v1/files/' + str(fileID), headers = header)
+  assert response.status_code == respCode
+  if respHeader:
+    assert response.headers[respHeader] == contents
+
+@pytest.mark.parametrize('header, fileRange, respCode, respBody', [
+  ( None,                 '1',       401, None),
+  ( None,                 '1-10',    401, None),
+  ( None,                 'foo',     404, None),
+  ( None,                 '1-bar',   404, None),
+  ( None,                 'foo-bar', 404, None),
+  ( {'Cert-UID': 'fake'}, '1',       403, None),
+  ( {'Cert-UID': 'fake'}, '1-10',    403, None),
+  ( {'Cert-UID': 'fake'}, 'foo',     404, None),
+  ( {'Cert-UID': 'fake'}, '1-bar',   404, None),
+  ( {'Cert-UID': 'fake'}, 'foo-bar', 404, None),
+  ( {'Cert-UID': 'subscriber'}, '1', 204, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ( {'Cert-UID': 'provider'}, '1', 204, [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    }
+  ]),
+  ( {'Cert-UID': 'admin'}, '0-3', 204, [] ),
+])
+def test_file_delete(client, header, fileRange, respCode, respBody):
+  response = client.delete('/sdtp/v1/files/' + fileRange, headers = header)
+  assert response.status_code == respCode
+  if respBody:
+    response = client.get('/sdtp/v1/files', headers = { 'Cert-UID': 'admin' })
+    assert response.status_code == 200
+    jsdata = json.loads(response.data)
+    assert jsdata == respBody
+
+@pytest.mark.parametrize('header, reqData, respCode, respBody', [
+  ( None,                         None,                                             401, None ),
+  ( { 'Cert-UID': 'fake'       }, None,                                             403, None ),
+  ( { 'Cert-UID': 'subscriber' }, None,                                             403, None ),
+  ( { 'Cert-UID': 'provider'   }, None,                                             400, None ),
+  ( { 'Cert-UID': 'admin'      }, None,                                             400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'random': 'field' }),                400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps([ { 'random': 'field' } ]),            400, None ),
+  ( { 'Cert-UID': 'admin'      }, 'random string',                                  400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'files' : { 'random': 'string' } }), 400, None ),
+  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [ 
+    {
+      'name':     'file5',
+      'location': 'http://google.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':     0,
+      'expires':  15780001,
+      'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
+      'extra': 'some data'
+    },
+    {
+      'name': 'file6',
+      'location': 'http://yahoo.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':      0,
+      'expires':   '1970-07-02 15:20:01',
+      'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
+      'extra': { 'some': 'data' }
+    },
+    {
+      'name': 'file7',
+      'location': 'http://bing.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':      0,
+      'expires':   15780001,
+      'tags': { 'Collection': '6', 'ESDT': 'MOD03' }
+    }
+  ]}), 204, [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    'some data',
+      'fileid':   5,
+      'name':     'file5',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    { 'some': 'data' },
+      'fileid':   6,
+      'name':     'file6',
+      'size':     0,
+      'tags':     {
+        'Collection': '7',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   7,
+      'name':     'file7',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD03'
+      }
+    }
+  ])
+])
+def test_put_file(client, header, reqData, respCode, respBody):
+  response = client.put('/sdtp/v1/files', headers = header, data = reqData )
+  assert response.status_code == respCode
+  if respBody:
+    response = client.get('/sdtp/v1/files', headers = { 'Cert-UID': 'admin' })
+    assert response.status_code == 200
+    jsdata = json.loads(response.data)
+    assert jsdata == respBody

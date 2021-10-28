@@ -5,8 +5,17 @@
 version: '3.8'
 
 services:
+  sdtp:
+    image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/sdtp:1
+    init: true
+    restart: unless-stopped
+    configs:
+      - source: sdtpConfig
+        target: /home/aps/server/conf/sdtp.conf
+      - source: pgService
+        target: /etc/postgresql-common/pg_service.conf
   #
-  # CONFIG: Uncomment the following block if you wish to an internal PostgreSQL
+  # CONFIG: Uncomment the following block if you wish to use a docker managed PostgreSQL
   #
   # database:
   #   image: postgres:12-alpine
@@ -15,43 +24,28 @@ services:
   #   environment:
   #     POSTGRES_PASSWORD: MYPASS # CONFIG: Replace with actual password
   #     POSTGRES_USER: postgres
-  #     POSTGRES_HOST: database
   #     POSTGRES_DB: postgres
   #  volumes:
   #    - database:/var/lib/postgresql/data
 
-  sdtp:
-    image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/sdtp:1
-    init: true
-    restart: unless-stopped
-    volumes:
-      - database:/home/aps/database/  #CONFIG: Comment out if you wish to use internal PostgreSQL
-      - sdtp:/home/aps/server/conf
-      - nginx:/nginx
-    pid: "service:nginx"
-
   #
-  # CONFIG: Comment out if you wish to use external HTTPS endpoint and Certificate
-  #         authentication service
+  # CONFIG: Uncomment the following block if you wish to use a docker managed nginx server 
   #
-  nginx:
-    image: nginx:1-alpine
-    init: true
-    restart: unless-stopped
-    ports:
-      - "80:80"       # CONFIG: If you can't expose on port 80 change to <exposed port>:80
-      - "443:443"     # CONFIG: If you can't expose on port 443 change to <exposed port>:443
-    volumes:
-      - nginx:/etc/nginx
-    entrypoint:
-      - /bin/sh
-      - -c
-    command:
-      - >
-        until test -f '/etc/nginx/sdtp.conf'; do echo "Waiting for bootstrap"; sleep 1; done;
-        /usr/sbin/nginx -c /etc/nginx/sdtp.conf
+  # nginx:
+  #   image: nginx:1-alpine
+  #   init: true
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   configs:
+  #     - source: nginxConfig
+  #       target: /etc/nginx/conf.d/default
 
-volumes:
-  nginx:
-  sdtp:
-  database:
+configs:
+  sdtpConfig:
+    file: sdtp.conf
+  nginxConfig:
+    file: default
+  pgService:
+    file: pg_service.conf

@@ -11,18 +11,29 @@ workflow:
 
 Test:
   stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/mojo:5
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/flask:test
   services:
-    - postgres:12
-  parallel:
-    matrix:
-      - COMPONENT: [ admin, basic, config, db, expire, file, fileList, pendingAccounts, provider ]
+    - postgres:13
   variables:
     POSTGRES_PASSWORD: test
+    PYTEST_ADDOPTS: --junit-xml=junit.xml
   before_script:
-    - mkdir /nginx /certs
+    - mkdir /etc/postgresql-common
+    - touch /etc/postgresql-common/pg_service.conf
+    - echo "[sdtp]"          >> /etc/postgresql-common/pg_service.conf
+    - echo "host=postgres"   >> /etc/postgresql-common/pg_service.conf
+    - echo "user=postgres"   >> /etc/postgresql-common/pg_service.conf
+    - echo "dbname=postgres" >> /etc/postgresql-common/pg_service.conf
+    - echo "password=test"   >> /etc/postgresql-common/pg_service.conf
   script:
-    - prove -l -v server/test/${COMPONENT}.t
+    - cd server
+    - python3-coverage run --source bin -m pytest -v --color=yes -o junit_family=xunit2 -o junit_suite_name=sdtp -o rootdir=./bin
+    - python3-coverage report -m
+    - python3-coverage xml -o coverage.xml
+  artifacts:
+    reports:
+      cobertura: server/coverage.xml
+      junit: server/junit.xml
 
 Build:
   stage: build
