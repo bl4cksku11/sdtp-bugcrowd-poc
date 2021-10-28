@@ -25,6 +25,7 @@ Test:
     - echo "user=postgres"   >> /etc/postgresql-common/pg_service.conf
     - echo "dbname=postgres" >> /etc/postgresql-common/pg_service.conf
     - echo "password=test"   >> /etc/postgresql-common/pg_service.conf
+    - sed '/cleanup/ { s/86400/5/; }' -i server/conf/sdtp.yaml
   script:
     - cd server
     - python3-coverage run --source bin -m pytest -v --color=yes -o junit_family=xunit2 -o junit_suite_name=sdtp -o rootdir=./bin

@@ -1,4 +1,4 @@
 maxFiles: 10000
 expiration: 15638400
 registerExpiration: 604800
-cleanup: 5
+cleanup: 86400
