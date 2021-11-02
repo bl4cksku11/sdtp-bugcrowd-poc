@@ -19,4 +19,4 @@ spec:
           imagePullPolicy: Always
           image: sdtp
           ports:
-            - containerPort: 80
+            - containerPort: 8080
