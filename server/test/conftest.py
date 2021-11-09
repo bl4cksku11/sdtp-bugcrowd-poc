@@ -72,9 +72,11 @@ def client():
           ('user3', '1970-01-01 00:00:00', '2099-12-31 00:00:00')
         ]
       )
+  connection.close()
 
   yield a.test_client()
 
+  connection = psycopg2.connect('service=sdtp')
   with connection:
     with connection.cursor() as curs:
       curs.execute("TRUNCATE TABLE pending_accounts, subfiles, subscription, account, filetags, file RESTART IDENTITY")

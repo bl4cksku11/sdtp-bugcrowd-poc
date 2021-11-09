@@ -16,7 +16,6 @@ import yaml
 import uuid
 
 import psycopg2
-from psycopg2 import pool
 
 try:
   from . import logger
@@ -35,10 +34,10 @@ with app.open_resource('../conf/sdtp.yaml') as fp:
 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql:///?service=sdtp'
 
-db = SQLAlchemy(app)
-migrate = Migrate(app, db)
+dbAlchemy = SQLAlchemy(app)
+migrate = Migrate(app, dbAlchemy)
 
-dbPool = psycopg2.pool.ThreadedConnectionPool(1, 20, 'service=sdtp')
+db = psycopg2.connect(service='sdtp')
 
 with app.app_context():
   flask_migrate.upgrade('../db/')
@@ -61,9 +60,18 @@ def requestID():
 ##
 @apiV1.before_request
 def getDB():
+  global db
   app.logger.debug('Request Received. Assigning DB handle')
-  # TODO: We need to make sure connection is still valid.
-  g.db = dbPool.getconn()
+  try:
+    with db as conn:
+      with conn.cursor() as cur:
+        cur.execute('SELECT 1')
+  except (psycopg2.errors.ConnectionException, psycopg2.errors.AdminShutdown, psycopg2.InterfaceError) as err:
+    db = psycopg2.connect(service='sdtp')
+    with db as conn:
+      with conn.cursor() as cur:
+        cur.execute('SELECT 1')
+  g.db = db
 
 ##
 # Attach SDTP-TransactionID to the response header
@@ -96,14 +104,6 @@ def getUsername():
   else:
     app.logger.debug("No username supplied")
     return Response('', status=401)
-
-##
-# Return DB connection assigned to this request back to the pool
-##
-@apiV1.teardown_request
-def clearDB(error=None):
-  app.logger.debug('Releasing DB connection to the pool')
-  dbPool.putconn(g.db)
 
 @apiV1.route('/', methods=['GET'])
 def status():
