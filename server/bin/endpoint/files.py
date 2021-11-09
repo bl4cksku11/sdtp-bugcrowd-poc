@@ -202,6 +202,7 @@ def storeFile():
                     {}
                   )
                 )
+              ON CONFLICT DO NOTHING
           """.format(' UNION ALL '.join(tagLimit))
           #for k,v in queryParams:
           #  tagLimit.append('SELECT %s AS tag')

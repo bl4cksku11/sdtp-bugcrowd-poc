@@ -30,24 +30,82 @@ def test_deleteSubscription(client, header, uid, sid, statusCode):
   response = client.delete('/sdtp/v1/accounts/' + str(uid) + '/subscriptions/' + sid, headers = header)
   assert response.status_code == statusCode
 
-@pytest.mark.parametrize('header, uid, tags, statusCode, expectedSubscriptions', [
-  (None,                         1, None                                        , 401, {}),
-  (None,                         1, { 'key': 'value', 'otherKey': 'otherValue' }, 401, {}),
-  ({ 'Cert-UID': 'fake' },       1, None,                                         403, {}),
-  ({ 'Cert-UID': 'fake' },       1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, {}),
-  ({ 'Cert-UID': 'subscriber' }, 1, None,                                         403, {}),
-  ({ 'Cert-UID': 'subscriber' }, 1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, {}),
-  ({ 'Cert-UID': 'provider' },   1, None,                                         204, {}),
-  ({ 'Cert-UID': 'provider' },   1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, {}),
-  ({ 'Cert-UID': 'admin' },      1, None,                                         204, {}),
-  ({ 'Cert-UID': 'admin' },      1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, {}),
+@pytest.mark.parametrize('header, uid, tags, statusCode, getCode, expectedSubscriptions', [
+  (None,                         1, None                                        , 401, 401, {}),
+  (None,                         1, { 'key': 'value', 'otherKey': 'otherValue' }, 401, 401, {}),
+  ({ 'Cert-UID': 'fake' },       1, None,                                         403, 403, {}),
+  ({ 'Cert-UID': 'fake' },       1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, 403, {}),
+  ({ 'Cert-UID': 'subscriber' }, 1, None,                                         403, 403, {}),
+  ({ 'Cert-UID': 'subscriber' }, 1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, 403, {}),
+  ({ 'Cert-UID': 'provider' },   1, None,                                         204, 200, {}),
+  ({ 'Cert-UID': 'provider' },   1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }}),
+  ({ 'Cert-UID': 'admin' },      1, None,                                         204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }}),
+  ({ 'Cert-UID': 'admin' },      1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }, 'uuid2': { 'key': 'value', 'otherKey': 'otherValue' }}),
 ])
-def test_createSubscription(client, header, uid, tags, statusCode, expectedSubscriptions):
+def test_createSubscription(client, header, uid, tags, statusCode, getCode, expectedSubscriptions):
   response = client.put('/sdtp/v1/accounts/' + str(uid) + '/subscriptions', headers = header, query_string = tags)
   assert response.status_code == statusCode
-  response = client.get('/sdtp/v1/accounts/' + str(uid) + '/subscriptions', headers = { 'Cert-UID': 'admin' })
+  response = client.get('/sdtp/v1/accounts/' + str(uid) + '/subscriptions', headers = header)
+  assert response.status_code == getCode
+  if getCode == 200:
+    jsdata = json.loads(response.data)
+    assert list(jsdata.values()) == list(expectedSubscriptions.values())
+
+# Above test adds two identical subscriptions for user admin
+# Check here to make sure file is added to user account only once and no duplicate key errors
+def test_fileAdd(client):
+  response = client.put('/sdtp/v1/files',
+                        headers = { 'Cert-UID': 'provider' },
+                        data = json.dumps({ 'files' : [ 
+                          {
+                            'name':     'fileTwice',
+                            'location': 'http://google.com',
+                            'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+                            'size':     0,
+                            'expires':  15780001,
+                            'tags': { 'key': 'value', 'otherKey': 'otherValue' },
+                            'extra': 'some data'
+                          }
+                        ]}))
+  assert response.status_code == 204
+  response = client.get('/sdtp/v1/files', headers = { 'Cert-UID': 'admin'})
   assert response.status_code == 200
-  # TODO: Need a way to check if the stored subscriptions are correct
-  # UUID makes this check a bit unpredictable
-  #jsdata = json.loads(response.data)
-  #assert jsdata == expectedSubscriptions
+  jsdata = json.loads(response.data)
+  assert jsdata == [
+    { 
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   1,
+      'name':     'file1',
+      'size':     0,
+      'tags': {
+        'Collection': '5',
+        'ESDT':       'MOD04',
+        'Type':       'Browse'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'fileid':   2,
+      'name':     'file2',
+      'size':     0,
+      'tags': {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    'some data',
+      'fileid':   5,
+      'name':     'fileTwice',
+      'size':     0,
+      'tags':     {
+        'key':      'value',
+        'otherKey': 'otherValue'
+      },
+      'extra': 'some data'
+    }
+  ]
