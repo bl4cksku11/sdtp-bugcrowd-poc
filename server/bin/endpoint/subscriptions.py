@@ -52,6 +52,9 @@ def createSubscription(uid):
   if g.role not in ['admin', 'provider']:
     current_app.logger.info('Role %s not in  admin or provider', g.role)
     return Response('', 403)
+  if len(request.args) == 0:
+    current_app.logger.info('No query parameters with tags provided')
+    return Response('', 400)
   try:
     with g.db:
       with g.db.cursor() as curs:

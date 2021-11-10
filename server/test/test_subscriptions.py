@@ -37,9 +37,9 @@ def test_deleteSubscription(client, header, uid, sid, statusCode):
   ({ 'Cert-UID': 'fake' },       1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, 403, {}),
   ({ 'Cert-UID': 'subscriber' }, 1, None,                                         403, 403, {}),
   ({ 'Cert-UID': 'subscriber' }, 1, { 'key': 'value', 'otherKey': 'otherValue' }, 403, 403, {}),
-  ({ 'Cert-UID': 'provider' },   1, None,                                         204, 200, {}),
+  ({ 'Cert-UID': 'provider' },   1, None,                                         400, 200, {}),
   ({ 'Cert-UID': 'provider' },   1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }}),
-  ({ 'Cert-UID': 'admin' },      1, None,                                         204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }}),
+  ({ 'Cert-UID': 'admin' },      1, None,                                         400, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }}),
   ({ 'Cert-UID': 'admin' },      1, { 'key': 'value', 'otherKey': 'otherValue' }, 204, 200, { 'uuid': { 'key': 'value', 'otherKey': 'otherValue' }, 'uuid2': { 'key': 'value', 'otherKey': 'otherValue' }}),
 ])
 def test_createSubscription(client, header, uid, tags, statusCode, getCode, expectedSubscriptions):
@@ -50,6 +50,11 @@ def test_createSubscription(client, header, uid, tags, statusCode, getCode, expe
   if getCode == 200:
     jsdata = json.loads(response.data)
     assert list(jsdata.values()) == list(expectedSubscriptions.values())
+
+# Make sure adding tags as file upload mechanism returns error
+def test_fileUploadSubscription(client):
+  response = client.put('/sdtp/v1/accounts/1/subscriptions', headers = { 'Cert-UID': 'provider' }, data = { 'key': 'value' } )
+  assert response.status_code == 400
 
 # Above test adds two identical subscriptions for user admin
 # Check here to make sure file is added to user account only once and no duplicate key errors
