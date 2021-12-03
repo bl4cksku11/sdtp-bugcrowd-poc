@@ -2,22 +2,55 @@ import atexit
 import logging
 import psycopg2
 import yaml
+import requests
+import json
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask.logging                     import default_handler
 
 def cleanupDB():
   connection = psycopg2.connect('service=sdtp')
+  # Deleted all expired pending accounts
   with connection:
     with connection.cursor() as cursor:
-      logging.getLogger().info('Running cleanup')
+      logging.getLogger('sdtp_cleanup').info('Running cleanup')
       cursor.execute("DELETE FROM pending_accounts WHERE expire_time < NOW()")
-      cursor.execute("DELETE FROM file WHERE expires < NOW()")
+
+  # Get a list of all files that are expired along with a space separated list of UIDs still pending for file
+  # If callback is not null call it and on success delete file
+  # If callback is null delete file
+  with connection:
+    with connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
+      cursor.execute(
+        """
+          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
+          FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
+          WHERE expires < NOW()
+          GROUP BY file.fid
+        """
+      )
+      fileList = cursor.fetchall()
+      for f in fileList:
+        try:
+          f['pending'] = f['pending'].split()
+          url = f.pop('callback')
+          if url:
+            response = requests.post(url, data = json.dumps(f))
+            if response.status_code != 204:
+              raise RuntimeError('Callback for {fid} failed with {code}. Keeping file around for next cleanup round'.format(fid=f['fid'], code=response.status_code))
+            logging.getLogger('sdtp_cleanup').debug('Callback for %s succeeded. Deleting file', f['fid'])
+          cursor.execute('DELETE FROM file WHERE fid = %(fid)s', f)
+        except RuntimeError as err:
+          logging.getLogger('sdtp_cleanup').error(err)
+        except requests.exceptions.RequestException as err:
+          logging.getLogger('sdtp_cleanup').error(err)
 
 
-def setupCleanup(interval):
-  logging.getLogger().addHandler(default_handler)
-
+def setupCleanup(interval, logLevel):
+  formatter = logging.Formatter('[%(asctime)s] [%(levelname)s] [] %(message)s')
+  sh = logging.StreamHandler()
+  sh.setFormatter(formatter)
+  logging.getLogger('sdtp_cleanup').addHandler(sh)
+  logging.getLogger('sdtp_cleanup').setLevel(logLevel)
 
   scheduler = BackgroundScheduler()
   scheduler.add_job(func=cleanupDB, trigger="interval", seconds=interval)

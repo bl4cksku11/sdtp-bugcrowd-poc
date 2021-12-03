@@ -27,10 +27,11 @@ except: #pragma: no cover
   import cleanup
 
 app = Flask(__name__)
-app.logger.setLevel(logging.DEBUG)
 
 with app.open_resource('../conf/sdtp.yaml') as fp:
   app.config['SDTP'] = yaml.safe_load(fp)
+
+app.logger.setLevel(app.config['SDTP']['logLevel'])
 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql:///?service=sdtp'
 
@@ -41,7 +42,7 @@ db = psycopg2.connect(service='sdtp')
 
 with app.app_context():
   flask_migrate.upgrade('../db/')
-  cleanup.setupCleanup(app.config['SDTP']['cleanup'])
+  cleanup.setupCleanup(app.config['SDTP']['cleanup'], app.config['SDTP']['logLevel'])
 
 apiV1 = Blueprint('v1', __name__, url_prefix='/sdtp/v1')
 

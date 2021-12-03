@@ -154,7 +154,8 @@ def storeFile():
             And(str, Use(lambda n: datetime.fromisoformat(n)))
           ),
           Optional('tags',  default = {}): { str: str },
-          Optional('extra', default = None): object
+          Optional('extra', default = None): object,
+          Optional('callback', default = None): str
         } ]
       }
     )
@@ -173,8 +174,8 @@ def storeFile():
             file['extra'] = json.dumps(file['extra'])
           curs.execute(
             """
-              INSERT INTO file (name, location, checksum, size, expires, extra) 
-              VALUES (%(name)s, %(location)s, %(checksum)s, %(size)s, %(expires)s, %(extra)s) RETURNING fid
+              INSERT INTO file (name, location, checksum, size, expires, extra, callback) 
+              VALUES (%(name)s, %(location)s, %(checksum)s, %(size)s, %(expires)s, %(extra)s, %(callback)s) RETURNING fid
             """,
             file
           )

@@ -106,6 +106,9 @@ components:
                   stream: prod
                   ShortName: INS02A
                   Version: "061"
+              callback:
+                type: string
+                example: http://some.url/to/call
     accountList:
       type: object
       required:
@@ -254,7 +257,42 @@ paths:
       tags:
         - Admin
       requestBody:
-        description: A list of files ready to be retrieved
+        description: |
+          The payload of this request is an object containing a list of files. Each
+          file will have certain required parameters and certain optional ones.  
+          **Required Parameters**:
+          * name
+          * checksum
+          * size
+          * location
+
+          **Optional Parameters**:
+          * extra
+          * tags
+          * callback
+
+          All fields, with the exception of the `callback` and `location` field, are sent
+          to subscribers. The `location` field is interpreted prior to sending to the user.
+          The `location` is interpreted as follows:
+            * If the location starts with `nginx://` then on file request SDTP returns an empty
+              response with the headers for [nginx XSendfile](https://www.nginx.com/resources/wiki/start/topics/examples/xsendfile/)
+            * If the location starts with `apache://` then on file request SDTP returns an empty
+              response with the headers for [apache mod_xsendfile](https://tn123.org/mod_xsendfile/)
+            * If the location starts with `file://` then SDTP attempts to open a file at the 
+              specified location and stream the contents to the subscriber
+            * If none of the above match then SDTP returns a 302 with the location set to the value
+              of this field  
+
+          The `callback` field, if present, is used to make a `POST` request once the file has expired.
+          The request contents of the post will be a JSON document with the following information
+          ```json
+          {
+            'expires': 15780001,
+            'fid':     5,
+            'name':    'goodCallback',
+            'pending': ['1', '2']
+          }
+          ```
         required: true
         content:
           application/json:
