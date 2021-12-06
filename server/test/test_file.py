@@ -5,7 +5,7 @@ from flask import json
 @pytest.mark.parametrize('header, queryParams, respCode, respBody', [
   (None,                  None,      401, None),
   ({'Cert-UID': 'fake'},  None,      403, None),
-  ({'Cert-UID': 'admin'}, None,      200, [
+  ({'Cert-UID': 'admin'}, None,      200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -29,8 +29,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'provider'}, None,  200, [
+  ]}),
+  ({'Cert-UID': 'provider'}, None,  200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -42,8 +42,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'subscriber'}, None, 200, [
+  ]}),
+  ({'Cert-UID': 'subscriber'}, None, 200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -67,8 +67,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, [
+  ]}),
+  ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -80,8 +80,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'provider'}, {'ESDT': 'MOD04'}, 200, [
+  ]}),
+  ({'Cert-UID': 'provider'}, {'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -93,8 +93,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'provider'}, {'Collection': '6', 'ESDT': 'MOD04'}, 200, [
+  ]}),
+  ({'Cert-UID': 'provider'}, {'Collection': '6', 'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -106,12 +106,12 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'provider'}, {'Collection': '5'}, 200, []),
-  ({'Cert-UID': 'provider'}, {'Collection': '5', 'ESDT': 'MOD04'}, 200, []),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 'foo'}, 400, []),
-  ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, []),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 1},      200, [
+  ]}),
+  ({'Cert-UID': 'provider'}, {'Collection': '5'}, 200, { 'files': [] }),
+  ({'Cert-UID': 'provider'}, {'Collection': '5', 'ESDT': 'MOD04'}, 200, { 'files': [] }),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 'foo'}, 400, None),
+  ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, None),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 1},      200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -124,8 +124,8 @@ from flask import json
         'Type':       'Browse'
       }
     }
-  ]),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 10},      200, [
+  ]}),
+  ({'Cert-UID': 'admin'}, {'maxfiles': 10},      200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -149,8 +149,8 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ({'Cert-UID': 'admin'}, {'startfileid': 1},      200, [
+  ]}),
+  ({'Cert-UID': 'admin'}, {'startfileid': 1},      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -162,7 +162,7 @@ from flask import json
         'ESDT':       'MOD04'
       }
     }
-  ]),
+  ]}),
 ])
 def test_listFiles(client, header, queryParams, respCode, respBody):
   response = client.get('/sdtp/v1/files', headers = header, query_string = queryParams)
@@ -197,7 +197,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
   ( {'Cert-UID': 'fake'}, 'foo',     404, None),
   ( {'Cert-UID': 'fake'}, '1-bar',   404, None),
   ( {'Cert-UID': 'fake'}, 'foo-bar', 404, None),
-  ( {'Cert-UID': 'subscriber'}, '1', 204, [
+  ( {'Cert-UID': 'subscriber'}, '1', 204, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -221,8 +221,8 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
         'ESDT':       'MOD04'
       }
     }
-  ]),
-  ( {'Cert-UID': 'provider'}, '1', 204, [
+  ]}),
+  ( {'Cert-UID': 'provider'}, '1', 204, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -246,7 +246,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
         'ESDT':       'MOD04'
       }
     }
-  ]),
+  ]}),
   ( {'Cert-UID': 'admin'}, '0-3', 204, [] ),
 ])
 def test_file_delete(client, header, fileRange, respCode, respBody):
@@ -295,7 +295,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'expires':   15780001,
       'tags': { 'Collection': '6', 'ESDT': 'MOD03' }
     }
-  ]}), 204, [
+  ]}), 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -331,7 +331,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
         'ESDT':       'MOD03'
       }
     }
-  ])
+  ]})
 ])
 def test_put_file(client, header, reqData, respCode, respBody):
   response = client.put('/sdtp/v1/files', headers = header, data = reqData )
