@@ -76,7 +76,7 @@ def test_fileAdd(client):
   response = client.get('/sdtp/v1/files', headers = { 'Cert-UID': 'admin'})
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == [
+  assert jsdata == { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -113,4 +113,4 @@ def test_fileAdd(client):
       },
       'extra': 'some data'
     }
-  ]
+  ]}

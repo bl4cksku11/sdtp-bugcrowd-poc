@@ -131,7 +131,7 @@ def listFiles():
           for tag in fileTags:
             kv = tag['tag'].split('=', 1)
             f['tags'][kv[0]] = kv[1]
-        return jsonify(fileList)
+        return jsonify({ 'files': fileList })
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error: ', str(err))
     return Response('', 500)
