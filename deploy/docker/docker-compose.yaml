@@ -30,7 +30,7 @@ services:
   # CONFIG: Uncomment the following block if you wish to use a docker managed nginx server 
   #
   # nginx:
-  #   image: nginx:1-alpine
+  #   image: nginx:stable-alpine
   #   init: true
   #   restart: unless-stopped
   #   ports:
@@ -42,6 +42,6 @@ services:
 
 configs:
   # nginxConfig:
-  #   file: default
+  #   file: nginx.conf
   pgService:
     file: pg_service.conf
