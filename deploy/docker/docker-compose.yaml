@@ -38,7 +38,7 @@ services:
   #     - "443:443"
   #   configs:
   #     - source: nginxConfig
-  #       target: /etc/nginx/conf.d/default
+  #       target: /etc/nginx/conf.d/default.conf
 
 configs:
   # nginxConfig:
