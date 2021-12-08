@@ -222,7 +222,7 @@ paths:
         - General
       parameters:
         - in: query
-          name: maxfiles
+          name: maxfile
           schema:
             type: integer
         - in: query

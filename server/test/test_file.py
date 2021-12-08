@@ -109,9 +109,9 @@ from flask import json
   ]}),
   ({'Cert-UID': 'provider'}, {'Collection': '5'}, 200, { 'files': [] }),
   ({'Cert-UID': 'provider'}, {'Collection': '5', 'ESDT': 'MOD04'}, 200, { 'files': [] }),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 'foo'}, 400, None),
+  ({'Cert-UID': 'admin'}, {'maxfile': 'foo'}, 400, None),
   ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, None),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 1},      200, { 'files': [
+  ({'Cert-UID': 'admin'}, {'maxfile': 1},      200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -125,7 +125,7 @@ from flask import json
       }
     }
   ]}),
-  ({'Cert-UID': 'admin'}, {'maxfiles': 10},      200, { 'files': [
+  ({'Cert-UID': 'admin'}, {'maxfile': 10},      200, { 'files': [
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',

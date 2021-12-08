@@ -73,13 +73,13 @@ def deleteFile(fileID, endFileID = None):
 def listFiles():
   try:
     startFileID = int(request.args.get('startfileid', 0))
-    maxFiles    = int(request.args.get('maxfiles', current_app.config['SDTP']['maxFiles']))
+    maxFiles    = int(request.args.get('maxfile', current_app.config['SDTP']['maxFiles']))
     maxFiles    = min(maxFiles, current_app.config['SDTP']['maxFiles'])
   except ValueError as err:
     current_app.logger.error('Error converting to integer: %s', str(err))
     return Response('', status = 400)
 
-  tags = [ k + '=' + v for k,v in request.args.items() if k not in ['startfileid', 'maxfiles'] ]
+  tags = [ k + '=' + v for k,v in request.args.items() if k not in ['startfileid', 'maxfile'] ]
 
   # Implement division operator from example at https://studytonight.com/dbms/division-operator.php
   # First we get all subscribed files
