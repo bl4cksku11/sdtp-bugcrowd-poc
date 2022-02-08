@@ -15,6 +15,7 @@ from datetime import datetime
 
 import psycopg2
 import json
+import time
 
 def getFile(fileID):
   current_app.logger.info('Locating file %s for %s', fileID, g.username)
@@ -149,7 +150,7 @@ def storeFile():
           'location': str,
           'checksum': str,
           'size':     lambda n: n >= 0,
-          'expires': Or(
+          Optional('expires', default = datetime.fromtimestamp(current_app.config['SDTP']['expiration'] + int(time.time()))): Or(
             And(int, Use(lambda n: datetime.fromtimestamp(n))),
             And(str, Use(lambda n: datetime.fromisoformat(n)))
           ),
