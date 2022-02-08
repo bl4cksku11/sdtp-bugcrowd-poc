@@ -322,7 +322,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  time.strftime('%Y-%m-%d', time.localtime(int(time.time()) + 15638400),
+      'expires':  time.strftime('%Y-%m-%d', time.localtime(int(time.time()) + 15638400)),
       'fileid':   7,
       'name':     'file7',
       'size':     0,
