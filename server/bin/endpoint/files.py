@@ -150,7 +150,7 @@ def storeFile():
           'location': str,
           'checksum': str,
           'size':     lambda n: n >= 0,
-          Optional('expires', default = current_app.config['SDTP']['expires'] + int(time.time())): Or(
+          Optional('expires', default = current_app.config['SDTP']['expiration'] + int(time.time())): Or(
             And(int, Use(lambda n: datetime.fromtimestamp(n))),
             And(str, Use(lambda n: datetime.fromisoformat(n)))
           ),
