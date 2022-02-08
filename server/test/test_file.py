@@ -1,4 +1,5 @@
 import pytest
+import time
 import bin.startup
 from flask import json
 
@@ -292,7 +293,6 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://bing.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':      0,
-      'expires':   15780001,
       'tags': { 'Collection': '6', 'ESDT': 'MOD03' }
     }
   ]}), 204, { 'files': [
@@ -322,7 +322,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  time.strftime('%Y-%m-%d', time.localtime(int(time.time()) + 15638400),
       'fileid':   7,
       'name':     'file7',
       'size':     0,
