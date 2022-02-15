@@ -30,7 +30,7 @@ def listSubscriptions(uid):
             subscriptions[row[0]][keyValue[0]] = keyValue[1]
         return jsonify(subscriptions)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: ', str(err))
+    current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
     return Response('', 500)
 
 def deleteSubscription(uid, sid):
@@ -44,7 +44,7 @@ def deleteSubscription(uid, sid):
         curs.execute("DELETE FROM subscription WHERE sid = %(sid)s AND uid = %(uid)s", { 'sid': str(sid), 'uid': uid })
         return Response('', 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB Error: ', str(err))
+    current_app.logger.error('DB Error: ', str(err).replace("\n","\\n"))
     return Response('', 500)
 
 def createSubscription(uid):
@@ -66,5 +66,5 @@ def createSubscription(uid):
           )
         return Response('', 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB Error: ', str(err))
+    current_app.logger.error('DB Error: ', str(err).replace("\n","\\n"))
     return Response('', 500)

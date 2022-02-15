@@ -25,7 +25,7 @@ def registerAccount():
           curs.execute("INSERT INTO account (username, role) VALUES (%(username)s, 'admin')", { 'username': g.username })
       resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error registering accounts: %s', str(err))
+    current_app.logger.error('DB error registering accounts: %s', str(err).replace("\n","\\n"))
     resp = Response('', status = 503)
   return resp
 
@@ -40,7 +40,7 @@ def listPendingAccounts():
           """)
           return jsonify(curs.fetchall())
     except psycopg2.OperationalError as err: # pragma: no cover
-      current_app.logger.error('DB error getting list of pending accounts: %s', str(err))
+      current_app.logger.error('DB error getting list of pending accounts: %s', str(err).replace("\n","\\n"))
       resp = Response('', status = 503)
   else:
     current_app.logger.info('User role is %s but needs to be admin or provider', g.role)
@@ -60,7 +60,7 @@ def delPendingAccount(uid):
           )
           resp = Response('', status = 204)
     except psycopg2.OperationalError as err: # pragma: no cover
-      current_app.logger.error('DB error: %s', str(err))
+      current_app.logger.error('DB error: %s', str(err).replace("\n","\\n"))
       resp = Response('', status = 503)
   else:
     current_app.logger.info('Role %s is not in admin or provider', g.role)
@@ -94,5 +94,5 @@ def movePendingAccount(uid):
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: %s', str(err))
+    current_app.logger.error('DB error: %s', str(err).replace("\n","\\n"))
     return Response('', status = 500)

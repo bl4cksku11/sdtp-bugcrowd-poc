@@ -46,7 +46,7 @@ def getFile(fileID):
           current_app.logger.info('Location not found')
           resp = Response('', status=404, mimetype='text/plain')
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.log.error('DB error while locating: %s', str(err))
+    current_app.log.error('DB error while locating: %s', str(err).replace("\n","\\n"))
     resp = Response('', status = 404)
   return resp
 
@@ -67,7 +67,7 @@ def deleteFile(fileID, endFileID = None):
         )
         resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error deleting file IDs: %s', str(err))
+    current_app.logger.error('DB error deleting file IDs: %s', str(err).replace("\n","\\n"))
     resp = Response('', status = 404)
   return resp
 
@@ -77,7 +77,7 @@ def listFiles():
     maxFiles    = int(request.args.get('maxfile', current_app.config['SDTP']['maxFiles']))
     maxFiles    = min(maxFiles, current_app.config['SDTP']['maxFiles'])
   except ValueError as err:
-    current_app.logger.error('Error converting to integer: %s', str(err))
+    current_app.logger.error('Error converting to integer: %s', str(err).replace("\n","\\n"))
     return Response('', status = 400)
 
   tags = [ k + '=' + v for k,v in request.args.items() if k not in ['startfileid', 'maxfile'] ]
@@ -113,7 +113,7 @@ def listFiles():
 
   queryParameters = [ g.username, g.username ] + tags + [ startFileID, maxFiles ]
 
-  current_app.logger.debug('Final query is %s with params %s', query, ','.join(str(x) for x in queryParameters))
+  current_app.logger.debug('Final query is %s with params %s', query.replace("\n","\\n"), ','.join(str(x) for x in queryParameters))
 
   try:
     with g.db:
@@ -134,7 +134,7 @@ def listFiles():
             f['tags'][kv[0]] = kv[1]
         return jsonify({ 'files': fileList })
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: ', str(err))
+    current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
     return Response('', 500)
     
 def storeFile():
@@ -162,7 +162,7 @@ def storeFile():
     )
     fileList = schema.validate(request.get_json(force=True, silent=True))
   except SchemaError as err:
-    current_app.logger.error('Parsing request failed: %s', str(err))
+    current_app.logger.error('Parsing request failed: %s', str(err).replace("\n","\\n"))
     return Response('', status = 400)
 
   try:
@@ -208,7 +208,7 @@ def storeFile():
           """.format(' UNION ALL '.join(tagLimit))
           #for k,v in queryParams:
           #  tagLimit.append('SELECT %s AS tag')
-          current_app.logger.debug('Query is %s', query)
+          current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
           current_app.logger.debug('Query parameters are %s', ','.join(str(x) for x in queryParams))
 
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
@@ -220,5 +220,5 @@ def storeFile():
 
         return Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: ', str(err))
+    current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
     return Response('', 500)

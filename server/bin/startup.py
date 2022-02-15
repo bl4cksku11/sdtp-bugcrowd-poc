@@ -119,7 +119,7 @@ def status():
         cur.execute("SELECT 1")
     rv['db'] = 'running'
   except psycopg2.OperationalError as err: # pragma: no cover
-    app.logger.error('DB seems to be down: %s', str(err))
+    app.logger.error('DB seems to be down: %s', str(err).replace("\n","\\n"))
     rv['db'] = 'down'
   return jsonify(rv)
 
