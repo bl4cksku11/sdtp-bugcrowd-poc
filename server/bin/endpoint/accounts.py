@@ -16,7 +16,7 @@ def listAccounts():
         curs.execute("SELECT uid, username, role FROM account")
         return jsonify(curs.fetchall())
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: %s', str(err))
+    current_app.logger.error('DB error: %s', str(err).replace("\n", "\\n"))
     return Response('', status = 500)
 
 def deleteAccount(uid):
@@ -40,5 +40,5 @@ def deleteAccount(uid):
           curs.execute("DELETE FROM account WHERE uid=%(uid)s", { 'uid': uid })
       return Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma no cover
-    current_app.logger.error('DB error: %s', str(err))
+    current_app.logger.error('DB error: %s', str(err).replace("\n","\\n"))
     return Response('', status = 500)      
