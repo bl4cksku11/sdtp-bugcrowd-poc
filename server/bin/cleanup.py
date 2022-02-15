@@ -40,9 +40,9 @@ def cleanupDB():
             logging.getLogger('sdtp_cleanup').debug('Callback for %s succeeded. Deleting file', f['fid'])
           cursor.execute('DELETE FROM file WHERE fid = %(fid)s', f)
         except RuntimeError as err:
-          logging.getLogger('sdtp_cleanup').error(err)
+          logging.getLogger('sdtp_cleanup').error(str(err).replace("\n", "\\n"))
         except requests.exceptions.RequestException as err:
-          logging.getLogger('sdtp_cleanup').error(err)
+          logging.getLogger('sdtp_cleanup').error(str(err).replace("\n", "\\n"))
 
 
 def setupCleanup(interval, logLevel):
