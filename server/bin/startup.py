@@ -46,6 +46,15 @@ with app.app_context():
 
 apiV1 = Blueprint('v1', __name__, url_prefix='/sdtp/v1')
 
+def getRole():
+  with g.db as conn:
+    with conn.cursor() as cur:
+      cur.execute("SELECT role FROM account WHERE username = %s", [g.username])
+      if cur.rowcount == 1:
+        g.role = cur.fetchone()[0]
+      else:
+        raise RuntimeError('No role found for {user}'.format(user=g.username))
+
 ##
 # Setup request ID
 ##
@@ -90,18 +99,21 @@ def getUsername():
   app.logger.debug("Extracting username")
   if request.headers.get('Cert-UID'):
     g.username = request.headers.get('Cert-UID')
+    g.realUser = g.username
     app.logger.debug("Username is %s", g.username)
     app.logger.debug('Endpoint is %s', request.endpoint)
     if request.endpoint != 'v1.registerAccount': # Account registrations don't have a role yet
-      with g.db as conn:
-        with conn.cursor() as cur:
-          cur.execute("SELECT role FROM account WHERE username = %s", [g.username])
-          if cur.rowcount == 1:
-            g.role = cur.fetchone()[0]
-            app.logger.debug("Role is %s", g.role)
-          else:
-            app.logger.error("No role found for %s", g.username)
-            return Response('', status=403)
+      try:
+        getRole()
+        g.realRole = g.role
+        # Check if admin role and allow impersonation
+        if g.role == 'admin' and request.headers.get('SDTP-Impersonate-User'):
+          g.username = request.headers.get('SDTP-Impersonate-User')
+          getRole()
+        app.logger.debug("Final user/roles are (%s,%s) and (%s,%s)", g.username, g.realUser, g.role, g.realRole)
+      except RuntimeError err:
+        app.logger.error(str(err).replace("\n", "\\n"))
+        return Response('', status=403)
   else:
     app.logger.debug("No username supplied")
     return Response('', status=401)
