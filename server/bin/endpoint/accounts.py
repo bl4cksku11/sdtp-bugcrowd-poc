@@ -6,9 +6,9 @@ from flask import jsonify
 import psycopg2
 
 def listAccounts():
-  current_app.logger.info('User %s is requesting account list', g.username)
+  current_app.logger.info('Account list request')
   if g.role not in ['admin', 'provider']:
-    current_app.logger.info('Role %s is not an admin or provider', g.role)
+    current_app.logger.info('Role is not an admin or provider')
     return Response('', status=403)
   try:
     with g.db:
@@ -20,9 +20,9 @@ def listAccounts():
     return Response('', status = 500)
 
 def deleteAccount(uid):
-  current_app.logger.info('User %s is requesting delete of user %s', g.username, uid)
+  current_app.logger.info('Account delete request for %s', uid)
   if g.role not in ['admin', 'provider']:
-    current_app.logger.info('Role %s is not an admin or provider', g.role)
+    current_app.logger.info('Role is not an admin or provider')
     return Response('', status=403)
   try:
     if g.role == 'provider':

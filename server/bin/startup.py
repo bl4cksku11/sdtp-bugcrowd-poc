@@ -110,7 +110,8 @@ def getUsername():
         if g.role == 'admin' and request.headers.get('SDTP-Impersonate-User'):
           g.username = request.headers.get('SDTP-Impersonate-User')
           getRole()
-        app.logger.debug("Final user/roles are (%s,%s) and (%s,%s)", g.username, g.realUser, g.role, g.realRole)
+        app.logger.info("Username is (%s,%s)", g.username, g.realUser)
+        app.logger.info("Role is (%s, %s)", g.role, g.realRole)
       except RuntimeError as err:
         app.logger.error(str(err).replace("\n", "\\n"))
         return Response('', status=403)

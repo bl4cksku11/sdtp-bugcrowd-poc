@@ -18,7 +18,7 @@ import json
 import time
 
 def getFile(fileID):
-  current_app.logger.info('Locating file %s for %s', fileID, g.username)
+  current_app.logger.info('Locating file %s', fileID)
   try:
     with g.db:
       with g.db.cursor() as curs:
@@ -53,7 +53,7 @@ def getFile(fileID):
 def deleteFile(fileID, endFileID = None):
   if not endFileID:
     endFileID=fileID
-  current_app.logger.info('User %s requested delete of file IDs between %s and %s', g.username, fileID, endFileID)
+  current_app.logger.info('Delete file request: [ %s .. %s]', fileID, endFileID)
   try:
     with g.db:
       with g.db.cursor() as curs:
@@ -87,7 +87,7 @@ def listFiles():
   # Then we create a cross product with tags limited by user request (or null if no limits by user)
   # Then we find all files that don't have the required tags
   # Finally we find all files that are not in the list of files missing required tags
-  current_app.logger.info('Listing files for %s with %s tags: %s', g.username, len(tags), ','.join(tags))
+  current_app.logger.info('Listing files with %s tags: %s', len(tags), ','.join(tags))
   tagLimit = [ 'SELECT null AS tag' ]
   for tag in tags:
     tagLimit.append('SELECT %s AS tag')
@@ -138,9 +138,9 @@ def listFiles():
     return Response('', 500)
     
 def storeFile():
-  current_app.logger.info('Put request by user %s with role %s', g.username, g.role)
+  current_app.logger.info('Request to store file')
   if g.role not in [ 'provider', 'admin' ]:
-    current_app.logger.info('User does not have admin or provider role')
+    current_app.logger.info('Role is not an admin or provider')
     return Response('', status = 403)
   try:
     schema = Schema( 

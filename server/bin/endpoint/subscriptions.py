@@ -8,9 +8,9 @@ import psycopg2
 import uuid
 
 def listSubscriptions(uid):
-  current_app.logger.info('User %s has requested subscription listing', g.username)
+  current_app.logger.info('Subscription listing request')
   if g.role not in ['admin','provider']:
-    current_app.logger.info('Role %s not in admin or provider', g.role)
+    current_app.logger.info('Role is not admin or provider')
     return Response('', 403)
   try:
     with g.db:
@@ -34,9 +34,9 @@ def listSubscriptions(uid):
     return Response('', 500)
 
 def deleteSubscription(uid, sid):
-  current_app.logger.info('User %s requested to delete subscription %s for %s', g.username, sid, uid)
+  current_app.logger.info('Request to delete subscription %s for %s', sid, uid)
   if g.role not in ['admin', 'provider']:
-    current_app.logger.info('Role %s not in admin or provider', g.role)
+    current_app.logger.info('Role is not admin or provider')
     return Response('', 403)
   try:
     with g.db:
@@ -48,9 +48,9 @@ def deleteSubscription(uid, sid):
     return Response('', 500)
 
 def createSubscription(uid):
-  current_app.logger.info('User %s has requested to create subscription for user %s', g.username, uid)
+  current_app.logger.info('Requested to create subscription for user %s', uid)
   if g.role not in ['admin', 'provider']:
-    current_app.logger.info('Role %s not in  admin or provider', g.role)
+    current_app.logger.info('Role is not admin or provider')
     return Response('', 403)
   if len(request.args) == 0:
     current_app.logger.info('No query parameters with tags provided')

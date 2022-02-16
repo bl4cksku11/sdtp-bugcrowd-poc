@@ -8,7 +8,7 @@ from datetime import timedelta
 import psycopg2
 
 def registerAccount():
-  current_app.logger.info('Request to register user %s', g.username)
+  current_app.logger.info('Register User request')
   try:
     with g.db:
       with g.db.cursor() as curs:
@@ -30,7 +30,7 @@ def registerAccount():
   return resp
 
 def listPendingAccounts():
-  current_app.logger.info('Listing pending accounts for user %s', g.username)
+  current_app.logger.info('Listing pending accounts')
   if g.role in ['admin', 'provider']:
     try:
       with g.db:
@@ -43,12 +43,12 @@ def listPendingAccounts():
       current_app.logger.error('DB error getting list of pending accounts: %s', str(err))
       resp = Response('', status = 503)
   else:
-    current_app.logger.info('User role is %s but needs to be admin or provider', g.role)
+    current_app.logger.info('Permission denied. Requesting user needs to be admin or provider')
     resp = Response('', status = 403)
   return resp
 
 def delPendingAccount(uid):
-  current_app.logger.info('User %s is deleting pending account %s', g.username, uid)
+  current_app.logger.info('Deleting pending account %s', uid)
   if g.role in ['admin', 'provider']:
     try:
       with g.db:
@@ -63,20 +63,20 @@ def delPendingAccount(uid):
       current_app.logger.error('DB error: %s', str(err))
       resp = Response('', status = 503)
   else:
-    current_app.logger.info('Role %s is not in admin or provider', g.role)
+    current_app.logger.info('Role is not in admin or provider')
     resp = Response('', status = 403)
   return resp
 
 def movePendingAccount(uid):
-  current_app.logger.info('User %s is moving uid %s to active', g.username, uid)
+  current_app.logger.info('Moving uid %s to active', uid)
   if request.args.get('role') not in ['admin', 'provider', 'subscriber']:
     current_app.logger.info('Unknown role requested: %s', request.args.get('role'))
     return Response('', status = 400)
   if g.role not in ['admin', 'provider']:
-    current_app.logger.info('Role %s is not an admin or provider', g.role)
+    current_app.logger.info('Role is not an admin or provider')
     return Response('', status = 403)
   if g.role == 'provider' and request.args.get('role') != 'subscriber':
-    current_app.logger.info('Role %s is not allowed to create accounts with role %s', g.role, request.args.get('role'))
+    current_app.logger.info('Requesting user is not allowed to create accounts with role %s', request.args.get('role'))
     return Response('', status = 403)
   try:
     with g.db:
