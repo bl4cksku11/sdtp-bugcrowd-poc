@@ -3,6 +3,18 @@ import time
 import bin.startup
 from flask import json
 
+@pytest.mark.parametrize('header, respCode, expected', [
+  ( { 'Cert-UID': 'subscriber', 'SDTP-Impersonate-User': 'admin' }, 403, None)
+])
+def test_listAccounts(client, header, respCode, expected):
+  response = client.get('/sdtp/v1/accounts', headers = header)
+  assert response.status_code == respCode
+  if expected == None:
+    assert response.data == b''
+  else:
+    jsdata = json.loads(response.data)
+    assert jsdata == expected
+
 @pytest.mark.parametrize('header, queryParams, respCode, respBody', [
   ({'Cert-UID': 'admin'}, {'maxfile': 1}, 200, { 'files': [
     { 
