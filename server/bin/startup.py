@@ -100,7 +100,6 @@ def getUsername():
   if request.headers.get('Cert-UID'):
     g.username = request.headers.get('Cert-UID')
     g.realUser = g.username
-    app.logger.debug("Username is %s", g.username)
     app.logger.debug('Endpoint is %s', request.endpoint)
     if request.endpoint != 'v1.registerAccount': # Account registrations don't have a role yet
       try:
@@ -110,11 +109,11 @@ def getUsername():
         if g.role == 'admin' and request.headers.get('SDTP-Impersonate-User'):
           g.username = request.headers.get('SDTP-Impersonate-User')
           getRole()
-        app.logger.info("Username is (%s,%s)", g.username, g.realUser)
-        app.logger.info("Role is (%s, %s)", g.role, g.realRole)
       except RuntimeError as err:
         app.logger.error(str(err).replace("\n", "\\n"))
         return Response('', status=403)
+    app.logger.info("Username is (%s,%s)", g.username, g.realUser)
+    app.logger.info("Role is (%s, %s)", g.role, g.realRole)
   else:
     app.logger.debug("No username supplied")
     return Response('', status=401)
