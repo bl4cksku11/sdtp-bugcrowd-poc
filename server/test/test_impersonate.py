@@ -35,13 +35,12 @@ from flask import json
     { 
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
-      'fileid':   1,
-      'name':     'file1',
+      'fileid':   2,
+      'name':     'file2',
       'size':     0,
       'tags': {
-        'Collection': '5',
-        'ESDT':       'MOD04',
-        'Type':       'Browse'
+        'Collection': '6',
+        'ESDT':       'MOD04'
       }
     }
   ]})

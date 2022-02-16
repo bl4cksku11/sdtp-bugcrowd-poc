@@ -113,7 +113,7 @@ def getUsername():
         app.logger.error(str(err).replace("\n", "\\n"))
         return Response('', status=403)
       app.logger.info("Role is (%s, %s)", g.role, g.realRole)
-    app.logger.info("Username is (%s,%s)", g.username, g.realUser)
+    app.logger.info("Username is (%s, %s)", g.username, g.realUser)
   else:
     app.logger.debug("No username supplied")
     return Response('', status=401)
