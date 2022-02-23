@@ -1,0 +1,35 @@
+from flask             import Response
+from flask             import g
+from flask             import current_app
+from prometheus_client import generate_latest, REGISTRY, Gauge
+from contextlib        import suppress
+
+#
+# Remove the platform and process collectors included by default
+# https://github.com/prometheus/client_python/issues/414
+#
+for name in list(REGISTRY._names_to_collectors.values()):
+  with suppress(KeyError):
+    REGISTRY.unregister(name)
+
+fileList    = Gauge('all_files',   'Number of files still tracked by SDTP')
+staleList   = Gauge('stale_files', 'Number of files no longer in any subscriber queue')
+userPending = Gauge('pending_files', 'Number of files pending to be acknowledged for user', ['username'])
+
+def getMetrics():
+  current_app.logger.info('Generating metrics')
+  try:
+    with g.db:
+      with g.db.cursor() as curs:
+        curs.execute('SELECT COUNT(*) FROM file')
+        fileList.set(curs.fetchone()[0])
+        curs.execute('SELECT COUNT(*) FROM file LEFT JOIN subfiles USING(fid) WHERE subfiles.fid IS NULL')
+        staleList.set(curs.fetchone()[0])
+        curs.execute('SELECT COUNT(*), username FROM subfiles JOIN account USING(uid) GROUP BY uid,username')
+        results = curs.fetchall()
+        for user in results:
+          userPending.labels(username=user[1]).set(user[0])
+  except psycopg2.OperationalError as err: # pragma: no cover
+    current_app.logger.error('DB error while generating metrics: %s', str(err).replace("\n","\\n"))
+    resp = Response('', status = 404)
+  return generate_latest()

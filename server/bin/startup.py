@@ -141,6 +141,8 @@ apiV1.add_url_rule('/accounts/<int:uid>/subscriptions',            'listSubscrip
 apiV1.add_url_rule('/accounts/<int:uid>/subscriptions',            'createSubscription', endpoint.subscriptions.createSubscription, methods=['PUT'])
 apiV1.add_url_rule('/accounts/<int:uid>/subscriptions/<uuid:sid>', 'deleteSubscription', endpoint.subscriptions.deleteSubscription, methods=['DELETE'])
 
+apiV1.add_url_rule('/metrics', 'metrics', endpoint.metrics.getMetrics, methods=['GET'])
+
 app.register_blueprint(apiV1)
 
 # If the script is being run directly, setup up our server.

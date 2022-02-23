@@ -27,7 +27,7 @@ Test:
     - echo "password=test"   >> /etc/postgresql-common/pg_service.conf
     - sed '/cleanup/ { s/86400/5/; }' -i server/conf/sdtp.yaml
     - apt-get update
-    - apt-get install -y nginx
+    - apt-get install -y nginx python3-prometheus-client
     - nginx -c ${CI_PROJECT_DIR}/server/test/nginx.conf
   script:
     - cd server
