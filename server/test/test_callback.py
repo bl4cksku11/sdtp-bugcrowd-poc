@@ -77,6 +77,7 @@ def test_put_file(client):
   ]
 
 def test_put_file_nosubs(client):
+  ts = int(time.time()) + 200
   db = psycopg2.connect(service='sdtp')
   response = client.put('/sdtp/v1/files',
     headers = { 'Cert-UID': 'provider' },
@@ -86,7 +87,7 @@ def test_put_file_nosubs(client):
         'location': 'http://google.com',
         'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size':     0,
-        'expires':  0x7fffffff,
+        'expires':  ts,
         'tags': { 'Collection': '7', 'ESDT': 'MOD05' },
         'extra': 'some data',
         'callback': 'http://localhost/'
@@ -103,7 +104,7 @@ def test_put_file_nosubs(client):
     data = file.read()
     file.truncate(0)
   jsdata = json.loads(data.replace("\\x22", '"'))
-  assert jsdata == {'expires': 15780001, 'fid': 8, 'name': 'goodCallback2', 'pending': []}
+  assert jsdata == {'expires': ts, 'fid': 8, 'name': 'goodCallback2', 'pending': []}
   with db:
     with db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curs:
       curs.execute('SELECT * FROM FILE')
