@@ -87,7 +87,7 @@ def test_put_file_nosubs(client):
         'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size':     0,
         'expires':  15780001,
-        'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
+        'tags': { 'Collection': '7', 'ESDT': 'MOD05' },
         'extra': 'some data',
         'callback': 'http://localhost/'
       }
