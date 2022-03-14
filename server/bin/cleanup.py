@@ -26,6 +26,11 @@ def cleanupDB():
           FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
           WHERE expires < NOW()
           GROUP BY file.fid
+          UNION
+          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
+          FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
+          GROUP BY file.fid
+          HAVING COUNT(subfiles.uid) = 0
         """
       )
       fileList = cursor.fetchall()
