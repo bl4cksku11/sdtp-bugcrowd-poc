@@ -86,7 +86,7 @@ def test_put_file_nosubs(client):
         'location': 'http://google.com',
         'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size':     0,
-        'expires':  0xffffffff,
+        'expires':  0x7fffffff,
         'tags': { 'Collection': '7', 'ESDT': 'MOD05' },
         'extra': 'some data',
         'callback': 'http://localhost/'
