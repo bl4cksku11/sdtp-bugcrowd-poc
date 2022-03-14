@@ -86,7 +86,7 @@ def test_put_file_nosubs(client):
         'location': 'http://google.com',
         'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
         'size':     0,
-        'expires':  15780001,
+        'expires':  0xffffffff,
         'tags': { 'Collection': '7', 'ESDT': 'MOD05' },
         'extra': 'some data',
         'callback': 'http://localhost/'
@@ -94,6 +94,10 @@ def test_put_file_nosubs(client):
     ]})
   )
   assert response.status_code == 204
+
+  response = client.delete('/sdtp/v1/files/8', headers = {'Cert-UID': 'admin'})
+  assert response.status_code == 204
+
   time.sleep(7)
   with open('/builds/body.log', 'r+') as file:
     data = file.read()
