@@ -91,6 +91,16 @@ def test_put_file_nosubs(client):
         'tags': { 'Collection': '7', 'ESDT': 'MOD05' },
         'extra': 'some data',
         'callback': 'http://localhost/'
+      },
+      {
+        'name':     'noCallback',
+        'location': 'http://google.com',
+        'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+        'size':     0,
+        'expires':  ts,
+        'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
+        'extra': 'some data',
+        'callback': 'http://localhost/'
       }
     ]})
   )
@@ -129,5 +139,15 @@ def test_put_file_nosubs(client):
       'callback': 'http://localhost/badReturn',
       'extra':    '"some data"',
       'fid':      7
+    },
+    {
+      'name':     'noCallback',
+      'location': 'http://google.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':     0,
+      'expires':  datetime.fromtimestamp(ts),
+      'callback': 'http://localhost/',
+      'extra':    '"some data"',
+      'fid':      9
     }
   ]
