@@ -145,7 +145,7 @@ def test_put_file_nosubs(client):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  datetime.fromtimestamp(ts),
+      'expires':  datetime.datetime.fromtimestamp(ts),
       'callback': 'http://localhost/',
       'extra':    '"some data"',
       'fid':      9
