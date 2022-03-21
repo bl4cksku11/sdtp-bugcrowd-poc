@@ -7,7 +7,7 @@ from flask import json
   (None,                  None,      401, None),
   ({'Cert-UID': 'fake'},  None,      403, None),
   ({'Cert-UID': 'admin'}, None,      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -45,7 +45,7 @@ from flask import json
     }
   ]}),
   ({'Cert-UID': 'subscriber'}, None, 200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -113,7 +113,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'maxfile': 'foo'}, 400, None),
   ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, None),
   ({'Cert-UID': 'admin'}, {'maxfile': 1},      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -127,7 +127,7 @@ from flask import json
     }
   ]}),
   ({'Cert-UID': 'admin'}, {'maxfile': 10},      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -199,7 +199,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
   ( {'Cert-UID': 'fake'}, '1-bar',   404, None),
   ( {'Cert-UID': 'fake'}, 'foo-bar', 404, None),
   ( {'Cert-UID': 'subscriber'}, '1', 204, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -224,7 +224,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     }
   ]}),
   ( {'Cert-UID': 'provider'}, '1', 204, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'fileid':   1,
@@ -259,17 +259,17 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     jsdata = json.loads(response.data)
     assert jsdata == respBody
 
-@pytest.mark.parametrize('header, reqData, respCode, respBody', [
-  ( None,                         None,                                             401, None ),
-  ( { 'Cert-UID': 'fake'       }, None,                                             403, None ),
-  ( { 'Cert-UID': 'subscriber' }, None,                                             403, None ),
-  ( { 'Cert-UID': 'provider'   }, None,                                             400, None ),
-  ( { 'Cert-UID': 'admin'      }, None,                                             400, None ),
-  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'random': 'field' }),                400, None ),
-  ( { 'Cert-UID': 'admin'      }, json.dumps([ { 'random': 'field' } ]),            400, None ),
-  ( { 'Cert-UID': 'admin'      }, 'random string',                                  400, None ),
-  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'files' : { 'random': 'string' } }), 400, None ),
-  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [ 
+@pytest.mark.parametrize('header, reqData, gz, respCode, respBody', [
+  ( None,                         None,                                             False, 401, None ),
+  ( { 'Cert-UID': 'fake'       }, None,                                             False, 403, None ),
+  ( { 'Cert-UID': 'subscriber' }, None,                                             False, 403, None ),
+  ( { 'Cert-UID': 'provider'   }, None,                                             False, 400, None ),
+  ( { 'Cert-UID': 'admin'      }, None,                                             False, 400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'random': 'field' }),                False, 400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps([ { 'random': 'field' } ]),            False, 400, None ),
+  ( { 'Cert-UID': 'admin'      }, 'random string',                                  False, 400, None ),
+  ( { 'Cert-UID': 'admin'      }, json.dumps({ 'files' : { 'random': 'string' } }), False, 400, None ),
+  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [
     {
       'name':     'file5',
       'location': 'http://google.com',
@@ -295,7 +295,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'size':      0,
       'tags': { 'Collection': '6', 'ESDT': 'MOD03' }
     }
-  ]}), 204, { 'files': [
+  ]}), False, 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
@@ -331,9 +331,81 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
         'ESDT':       'MOD03'
       }
     }
+  ]}),
+  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [
+    {
+      'name':     'file8',
+      'location': 'http://google.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':     0,
+      'expires':  15780001,
+      'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
+      'extra': 'some data'
+    },
+    {
+      'name': 'file9',
+      'location': 'http://yahoo.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':      0,
+      'expires':   '1970-07-02 15:20:01',
+      'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
+      'extra': { 'some': 'data' }
+    },
+    {
+      'name': 'file10',
+      'location': 'http://bing.com',
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'size':      0,
+      'tags': { 'Collection': '6', 'ESDT': 'MOD03' }
+    }
+  ]}), True, 204, { 'files': [
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    'some data',
+      'fileid':   8,
+      'name':     'file8',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    { 'some': 'data' },
+      'fileid':   9,
+      'name':     'file9',
+      'size':     0,
+      'tags':     {
+        'Collection': '7',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  time.strftime('%Y-%m-%d', time.localtime(int(time.time()) + 15638400)),
+      'fileid':   10,
+      'name':     'file10',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD03'
+      }
+    }
   ]})
 ])
-def test_put_file(client, header, reqData, respCode, respBody):
+def test_put_file(client, header, gz, reqData, respCode, respBody):
+  if gz:
+    buf = io.BytesIO()
+    fp = gzip.GzipFile(mode='wb', fileobj=buf)
+    fp.write(reqData)
+    fp.close()
+    reqData = buf.getvalue()
+
+    headers['Content-Encoding'] = 'gzip'
+
   response = client.put('/sdtp/v1/files', headers = header, data = reqData )
   assert response.status_code == respCode
   if respBody:
