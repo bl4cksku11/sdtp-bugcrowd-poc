@@ -1,5 +1,7 @@
 import pytest
 import time
+import io
+import gzip
 import bin.startup
 from flask import json
 
