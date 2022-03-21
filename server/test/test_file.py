@@ -402,7 +402,7 @@ def test_put_file(client, header, gz, reqData, respCode, respBody):
   if gz:
     buf = io.BytesIO()
     fp = gzip.GzipFile(mode='wb', fileobj=buf)
-    fp.write(reqData)
+    fp.write(reqData.encode('utf-8'))
     fp.close()
     reqData = buf.getvalue()
 
