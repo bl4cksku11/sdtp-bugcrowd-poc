@@ -5,7 +5,7 @@ import psycopg2
 import datetime
 from flask import json
 
-def test_put_file(client):
+def test_put_file(pastclient):
   db = psycopg2.connect(service='sdtp')
   response = client.put('/sdtp/v1/files',
     headers = { 'Cert-UID': 'provider' },
@@ -76,7 +76,7 @@ def test_put_file(client):
     }
   ]
 
-def test_put_file_nosubs(client):
+def test_put_file_nosubs(pastclient):
   ts = int(time.time()) + 200
   db = psycopg2.connect(service='sdtp')
   response = client.put('/sdtp/v1/files',

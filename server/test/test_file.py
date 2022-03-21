@@ -7,9 +7,9 @@ from flask import json
   (None,                  None,      401, None),
   ({'Cert-UID': 'fake'},  None,      403, None),
   ({'Cert-UID': 'admin'}, None,      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -21,7 +21,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -34,7 +34,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, None,  200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -45,9 +45,9 @@ from flask import json
     }
   ]}),
   ({'Cert-UID': 'subscriber'}, None, 200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -59,7 +59,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -72,7 +72,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -85,7 +85,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -98,7 +98,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'Collection': '6', 'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -113,9 +113,9 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'maxfile': 'foo'}, 400, None),
   ({'Cert-UID': 'admin'}, {'startfileid': 'foo'}, 400, None),
   ({'Cert-UID': 'admin'}, {'maxfile': 1},      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -127,9 +127,9 @@ from flask import json
     }
   ]}),
   ({'Cert-UID': 'admin'}, {'maxfile': 10},      200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -141,7 +141,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -154,7 +154,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'startfileid': 1},      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -199,9 +199,9 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
   ( {'Cert-UID': 'fake'}, '1-bar',   404, None),
   ( {'Cert-UID': 'fake'}, 'foo-bar', 404, None),
   ( {'Cert-UID': 'subscriber'}, '1', 204, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -213,7 +213,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -224,9 +224,9 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     }
   ]}),
   ( {'Cert-UID': 'provider'}, '1', 204, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -238,7 +238,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -269,7 +269,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
   ( { 'Cert-UID': 'admin'      }, json.dumps([ { 'random': 'field' } ]),            400, None ),
   ( { 'Cert-UID': 'admin'      }, 'random string',                                  400, None ),
   ( { 'Cert-UID': 'admin'      }, json.dumps({ 'files' : { 'random': 'string' } }), 400, None ),
-  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [ 
+  ( { 'Cert-UID': 'provider'   }, json.dumps({ 'files' : [
     {
       'name':     'file5',
       'location': 'http://google.com',
