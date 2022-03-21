@@ -406,7 +406,7 @@ def test_put_file(client, header, gz, reqData, respCode, respBody):
     fp.close()
     reqData = buf.getvalue()
 
-    headers['Content-Encoding'] = 'gzip'
+    header['Content-Encoding'] = 'gzip'
 
   response = client.put('/sdtp/v1/files', headers = header, data = reqData )
   assert response.status_code == respCode
