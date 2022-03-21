@@ -124,16 +124,16 @@ def getUsername():
 ##
 @apiV1.before_request
 def decodeGzip():
-    enc = request.headers.get('Content-Encoding', '')
-    if enc == 'gzip':
-        app.logger.debug("Request has gzip-encoded body")
-        cmpdata = request.get_data()
-        dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
-        decdata = dcomp.decompress(cmpdata, max_length=10485760)
-        if not dcomp.eof:
-            app.logger.info("Decompressed request data too large, rejecting request")
-            return Response('', status=413)
-        request._cached_data = decdata
+  enc = request.headers.get('Content-Encoding', '')
+  if enc == 'gzip':
+    app.logger.debug("Request has gzip-encoded body")
+    cmpdata = request.get_data()
+    dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
+    decdata = dcomp.decompress(cmpdata, max_length=10485760)
+    if not dcomp.eof:
+      app.logger.info("Decompressed request data too large, rejecting request")
+      return Response('', status=413)
+    request._cached_data = decdata
 
 @apiV1.route('/', methods=['GET'])
 def status():
