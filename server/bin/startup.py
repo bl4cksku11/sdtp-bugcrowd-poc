@@ -14,8 +14,7 @@ from flask_migrate    import Migrate
 import logging
 import yaml
 import uuid
-import gzip
-import io
+import zlib
 
 import psycopg2
 
@@ -129,9 +128,12 @@ def decodeGzip():
     if enc == 'gzip':
         app.logger.debug("Request has gzip-encoded body")
         encdata = request.get_data()
-        bytes = io.BytesIO(encdata)
-        fp = gzip.GzipFile(fileobj=bytes)
-        request._cached_data = fp.read()
+        dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
+        decdata = dcomp.decompress(data, max_length=10485760)
+        if not dcomp.eof:
+            app.logger.info("Decompressed request data too large, rejecting request")
+            return Response('', status=413)
+        request._cached_data = decdata
 
 @apiV1.route('/', methods=['GET'])
 def status():
