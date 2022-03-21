@@ -130,7 +130,7 @@ def decodeGzip():
         app.logger.debug("Request has gzip-encoded body")
         encdata = request.get_data()
         bytes = io.BytesIO(encdata)
-        fp = gzip.GzipFile(bytes)
+        fp = gzip.GzipFile(fileobj=bytes)
         request._cached_data = fp.read()
 
 @apiV1.route('/', methods=['GET'])
