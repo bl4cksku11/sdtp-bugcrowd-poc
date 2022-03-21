@@ -3,7 +3,7 @@ from bin.startup import app
 import psycopg2
 from psycopg2.extras import execute_values
 
-_clientPopulate(connection, fileexp):
+def _clientPopulate(connection, fileexp):
   with connection.cursor() as curs:
     execute_values(
       curs,
