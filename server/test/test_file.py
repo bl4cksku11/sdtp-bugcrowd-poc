@@ -365,6 +365,41 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'expires':  '1970-07-02',
       'extra':    'some data',
+      'fileid':   5,
+      'name':     'file5',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    { 'some': 'data' },
+      'fileid':   6,
+      'name':     'file6',
+      'size':     0,
+      'tags':     {
+        'Collection': '7',
+        'ESDT':       'MOD04'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  time.strftime('%Y-%m-%d', time.localtime(int(time.time()) + 15638400)),
+      'fileid':   7,
+      'name':     'file7',
+      'size':     0,
+      'tags':     {
+        'Collection': '6',
+        'ESDT':       'MOD03'
+      }
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '1970-07-02',
+      'extra':    'some data',
       'fileid':   8,
       'name':     'file8',
       'size':     0,
