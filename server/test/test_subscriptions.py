@@ -67,7 +67,7 @@ def test_fileAdd(client):
                             'location': 'http://google.com',
                             'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
                             'size':     0,
-                            'expires':  15780001,
+                            'expires':  4086688801,
                             'tags': { 'key': 'value', 'otherKey': 'otherValue' },
                             'extra': 'some data'
                           }
@@ -102,7 +102,7 @@ def test_fileAdd(client):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   5,
       'name':     'fileTwice',
