@@ -125,13 +125,18 @@ def getUsername():
 @apiV1.before_request
 def decodeRequestBody():
   max = app.config['SDTP'].get('maxUpload', 10485760)
-  if request.content_length > max:
-    app.logger.info("Request data too large, rejecting request")
-    return Response('', status=413)
+  if request.content_length is not None:
+    if request.content_length > max:
+      app.logger.info("Request data too large, rejecting request")
+      return Response('', status=413)
+  else:
+    cmpdata = request.get_data()
+    if len(cmpdata) > max:
+      app.logger.info("Request data too large, rejecting request")
+      return Response('', status=413)
   enc = request.headers.get('Content-Encoding', '')
   if enc == 'gzip':
     app.logger.debug("Request has gzip-encoded body")
-    cmpdata = request.get_data()
     dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
     decdata = dcomp.decompress(cmpdata, max_length=max)
     if not dcomp.eof:

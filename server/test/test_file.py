@@ -451,12 +451,6 @@ def test_put_file(client, header, gz, reqData, respCode, respBody):
     jsdata = json.loads(response.data)
     assert jsdata == respBody
 
-def test_put_file_too_large(client):
-    data = bytearray(10 ** 7 + 10 ** 6)
-    headers = { 'Cert-UID': 'admin' }
-    response = client.put('/sdtp/v1/files', headers=headers, data=data)
-    assert response.status_code == 413
-
 def test_put_file_gz_too_large(client):
     buf = io.BytesIO()
     fp = gzip.GzipFile(mode='wb', fileobj=buf)
@@ -467,5 +461,17 @@ def test_put_file_gz_too_large(client):
     data = buf.getvalue()
     headers = { 'Content-Encoding': 'gzip', 'Cert-UID': 'admin' }
 
+    response = client.put('/sdtp/v1/files', headers=headers, data=data)
+    assert response.status_code == 413
+
+def test_put_file_too_large(client):
+    data = bytearray(10 ** 7 + 10 ** 6)
+    headers = { 'Cert-UID': 'admin', 'Content-Length': str(10 ** 7 + 10 ** 6) }
+    response = client.put('/sdtp/v1/files', headers=headers, data=data)
+    assert response.status_code == 413
+
+def test_put_file_too_large_no_cl(client):
+    data = bytearray(10 ** 7 + 10 ** 6)
+    headers = { 'Cert-UID': 'admin' }
     response = client.put('/sdtp/v1/files', headers=headers, data=data)
     assert response.status_code == 413
