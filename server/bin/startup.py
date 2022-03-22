@@ -129,7 +129,7 @@ def decodeGzip():
     app.logger.debug("Request has gzip-encoded body")
     cmpdata = request.get_data()
     dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
-    decdata = dcomp.decompress(cmpdata, max_length=10485760)
+    decdata = dcomp.decompress(cmpdata, max_length=app.config['SDTP'].get('maxUpload', 10485760))
     if not dcomp.eof:
       app.logger.info("Decompressed request data too large, rejecting request")
       return Response('', status=413)
