@@ -17,9 +17,9 @@ def test_listAccounts(client, header, respCode, expected):
 
 @pytest.mark.parametrize('header, queryParams, respCode, respBody', [
   ({'Cert-UID': 'admin'}, {'maxfile': 1}, 200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -33,7 +33,7 @@ def test_listAccounts(client, header, respCode, expected):
   ({'Cert-UID': 'admin', 'SDTP-Impersonate-User': 'provider'}, {'maxfile': 1}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -44,9 +44,9 @@ def test_listAccounts(client, header, respCode, expected):
     }
   ]}),
   ({'Cert-UID': 'provider', 'SDTP-Impersonate-User': 'admin'}, {'maxfile': 1}, 200, { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
