@@ -11,7 +11,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, None,      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -23,7 +23,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -36,7 +36,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, None,  200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -49,7 +49,7 @@ from flask import json
   ({'Cert-UID': 'subscriber'}, None, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -61,7 +61,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -74,7 +74,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -87,7 +87,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -100,7 +100,7 @@ from flask import json
   ({'Cert-UID': 'provider'}, {'Collection': '6', 'ESDT': 'MOD04'}, 200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -117,7 +117,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'maxfile': 1},      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -131,7 +131,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'maxfile': 10},      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -143,7 +143,7 @@ from flask import json
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -156,7 +156,7 @@ from flask import json
   ({'Cert-UID': 'admin'}, {'startfileid': 1},      200, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -203,7 +203,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
   ( {'Cert-UID': 'subscriber'}, '1', 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -215,7 +215,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -228,7 +228,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
   ( {'Cert-UID': 'provider'}, '1', 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -240,7 +240,7 @@ def test_file_access(client, header, fileID, respCode, respHeader, contents) :
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -277,7 +277,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  15780001,
+      'expires':  4086688800,
       'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
       'extra': 'some data'
     },
@@ -286,7 +286,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://yahoo.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':      0,
-      'expires':   '1970-07-02 15:20:01',
+      'expires':   '2099-07-02 15:20:01',
       'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
       'extra': { 'some': 'data' }
     },
@@ -300,7 +300,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
   ]}), False, 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   5,
       'name':     'file5',
@@ -312,7 +312,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    { 'some': 'data' },
       'fileid':   6,
       'name':     'file6',
@@ -340,7 +340,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  15780001,
+      'expires':  4086688801,
       'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
       'extra': 'some data'
     },
@@ -349,7 +349,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://yahoo.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':      0,
-      'expires':   '1970-07-02 15:20:01',
+      'expires':   '2099-07-02 15:20:01',
       'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
       'extra': { 'some': 'data' }
     },
@@ -363,7 +363,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
   ]}), True, 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   5,
       'name':     'file5',
@@ -375,7 +375,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    { 'some': 'data' },
       'fileid':   6,
       'name':     'file6',
@@ -398,7 +398,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   8,
       'name':     'file8',
@@ -410,7 +410,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    { 'some': 'data' },
       'fileid':   9,
       'name':     'file9',

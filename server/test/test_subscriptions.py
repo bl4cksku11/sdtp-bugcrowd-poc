@@ -61,13 +61,13 @@ def test_fileUploadSubscription(client):
 def test_fileAdd(client):
   response = client.put('/sdtp/v1/files',
                         headers = { 'Cert-UID': 'provider' },
-                        data = json.dumps({ 'files' : [ 
+                        data = json.dumps({ 'files' : [
                           {
                             'name':     'fileTwice',
                             'location': 'http://google.com',
                             'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
                             'size':     0,
-                            'expires':  15780001,
+                            'expires':  4086688801,
                             'tags': { 'key': 'value', 'otherKey': 'otherValue' },
                             'extra': 'some data'
                           }
@@ -77,9 +77,9 @@ def test_fileAdd(client):
   assert response.status_code == 200
   jsdata = json.loads(response.data)
   assert jsdata == { 'files': [
-    { 
+    {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   1,
       'name':     'file1',
       'size':     0,
@@ -91,7 +91,7 @@ def test_fileAdd(client):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'fileid':   2,
       'name':     'file2',
       'size':     0,
@@ -102,7 +102,7 @@ def test_fileAdd(client):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   5,
       'name':     'fileTwice',

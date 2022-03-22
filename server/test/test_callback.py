@@ -5,9 +5,9 @@ import psycopg2
 import datetime
 from flask import json
 
-def test_put_file(client):
+def test_put_file(pastclient):
   db = psycopg2.connect(service='sdtp')
-  response = client.put('/sdtp/v1/files',
+  response = pastclient.put('/sdtp/v1/files',
     headers = { 'Cert-UID': 'provider' },
     data = json.dumps({ 'files': [
       {
@@ -76,10 +76,10 @@ def test_put_file(client):
     }
   ]
 
-def test_put_file_nosubs(client):
+def test_put_file_nosubs(pastclient):
   ts = int(time.time()) + 200
   db = psycopg2.connect(service='sdtp')
-  response = client.put('/sdtp/v1/files',
+  response = pastclient.put('/sdtp/v1/files',
     headers = { 'Cert-UID': 'provider' },
     data = json.dumps({ 'files': [
       {
@@ -106,7 +106,7 @@ def test_put_file_nosubs(client):
   )
   assert response.status_code == 204
 
-  response = client.delete('/sdtp/v1/files/8', headers = {'Cert-UID': 'admin'})
+  response = pastclient.delete('/sdtp/v1/files/8', headers = {'Cert-UID': 'admin'})
   assert response.status_code == 204
 
   time.sleep(7)
