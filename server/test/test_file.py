@@ -275,7 +275,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  15780001,
+      'expires':  4086688800,
       'tags': { 'Collection': '6', 'ESDT': 'MOD04' },
       'extra': 'some data'
     },
@@ -284,7 +284,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
       'location': 'http://yahoo.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':      0,
-      'expires':   '1970-07-02 15:20:01',
+      'expires':   '2099-07-02 15:20:01',
       'tags': { 'Collection': '7', 'ESDT': 'MOD04' },
       'extra': { 'some': 'data' }
     },
@@ -298,7 +298,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
   ]}), 204, { 'files': [
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    'some data',
       'fileid':   5,
       'name':     'file5',
@@ -310,7 +310,7 @@ def test_file_delete(client, header, fileRange, respCode, respBody):
     },
     {
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  '1970-07-02',
+      'expires':  '2099-07-02',
       'extra':    { 'some': 'data' },
       'fileid':   6,
       'name':     'file6',
