@@ -450,3 +450,16 @@ def test_put_file(client, header, gz, reqData, respCode, respBody):
     assert response.status_code == 200
     jsdata = json.loads(response.data)
     assert jsdata == respBody
+
+def test_put_file_gz_too_large(client):
+    buf = io.BytesIO()
+    fp = gzip.GzipFile(mode='wb', fileobj=buf)
+    # The configuration file sets the max length to 10MiB. 11,000,000 bytes of
+    # uncompressed data is beyond that size.
+    fp.write(bytearray(10 ** 7 + 10 ** 6))
+    fp.close()
+    data = buf.getvalue()
+    headers = { 'Content-Encoding': 'gzip', 'Cert-UID': 'admin' }
+
+    response = client.put('/sdtp/v1/files', headers=headers, data=data)
+    assert response.status_code == 413
