@@ -144,6 +144,9 @@ def decodeRequestBody():
       return Response('', status=413)
 
     request._cached_data = decdata
+  elif enc is not None and enc != '':
+    app.logger.info("Rejecting request with unknown Content-Encoding value: " + enc)
+    return Response('', status=415)
 
 @apiV1.route('/', methods=['GET'])
 def status():

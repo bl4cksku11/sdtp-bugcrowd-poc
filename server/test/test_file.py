@@ -469,3 +469,9 @@ def test_put_file_too_large(client):
     headers = { 'Cert-UID': 'admin' }
     response = client.put('/sdtp/v1/files', headers=headers, data=data)
     assert response.status_code == 413
+
+def test_put_file_unk_encoding(client):
+    data = bytes(100)
+    headers = { 'Cert-UID': 'admin', 'Content-Encoding': 'unknownEncoding' }
+    response = client.put('/sdtp/v1/files', headers=headers, data=data)
+    assert response.status_code == 415

@@ -218,6 +218,11 @@ components:
       headers:
         SDTP-TransactionID:
           $ref: "#/components/headers/SDTP-TransactionID"
+    UnsupportedMediaType:
+      description: The specified `Content-Encoding` is not acceptable
+      headers:
+        SDTP-TransactionID:
+          $ref: "#/components/headers/SDTP-TransactionID"
 
 paths:
   /files:
@@ -317,6 +322,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         '413':
           $ref: "#/components/responses/PayloadTooLarge"
+        '415':
+          $ref: "#/components/responses/UnsupportedMediaType"
   /files/{fileid}:
     parameters:
       - in: path
