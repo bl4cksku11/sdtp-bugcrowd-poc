@@ -100,3 +100,4 @@ def client():
   with connection:
     with connection.cursor() as curs:
       curs.execute("TRUNCATE TABLE pending_accounts, subfiles, subscription, account, filetags, file RESTART IDENTITY")
+  connection.close()
