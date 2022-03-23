@@ -14,6 +14,7 @@ from flask_migrate    import Migrate
 import logging
 import yaml
 import uuid
+import zlib
 
 import psycopg2
 
@@ -117,6 +118,35 @@ def getUsername():
   else:
     app.logger.debug("No username supplied")
     return Response('', status=401)
+
+##
+# Check request body length and decode gzip-encoded requests.
+##
+@apiV1.before_request
+def decodeRequestBody():
+  max = app.config['SDTP'].get('maxUpload', 10485760)
+  if request.content_length is not None and request.content_length > max:
+    app.logger.info("Request data too large, rejecting request")
+    return Response('', status=413)
+
+  cmpdata = request.get_data()
+  if len(cmpdata) > max: # pragma: no cover
+    app.logger.info("Request data too large, rejecting request")
+    return Response('', status=413)
+
+  enc = request.content_encoding
+  if enc == 'gzip':
+    app.logger.debug("Request has gzip-encoded body")
+    dcomp = zlib.decompressobj(wbits=zlib.MAX_WBITS + 16)
+    decdata = dcomp.decompress(cmpdata, max_length=max)
+    if not dcomp.eof:
+      app.logger.info("Decompressed request data too large, rejecting request")
+      return Response('', status=413)
+
+    request._cached_data = decdata
+  elif enc is not None and enc != '':
+    app.logger.info("Rejecting request with unknown Content-Encoding value: " + enc)
+    return Response('', status=415)
 
 @apiV1.route('/', methods=['GET'])
 def status():

@@ -3,3 +3,4 @@ expiration: 15638400
 registerExpiration: 604800
 cleanup: 86400
 logLevel: DEBUG
+maxUpload: 10485760
