@@ -11,7 +11,7 @@ workflow:
 
 Test:
   stage: test
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/flask:test
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/baseline/uwsgi:1-Python
   services:
     - postgres:13
   variables:
