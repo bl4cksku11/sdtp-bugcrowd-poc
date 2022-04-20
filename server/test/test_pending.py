@@ -26,7 +26,7 @@ def test_pending(client, header, respCode, respBody):
 @pytest.mark.parametrize('sleepTime, header, respCode, respBody',[
   (7, None,                         401, None),
   (0, { 'Cert-UID': 'fake' },       403, None),
-  (0, { 'Cert-UID': 'admin' },      200, [{ 'uid': 3, 'username': 'user3' }]), 
+  (0, { 'Cert-UID': 'admin' },      200, [{ 'uid': 3, 'username': 'user3' }]),
   (0, { 'Cert-UID': 'provider' },   200, [{ 'uid': 3, 'username': 'user3' }]),
   (0, { 'Cert-UID': 'subscriber' }, 403, None)
 ])
@@ -43,7 +43,7 @@ def test_timedOutPending(client, sleepTime, header, respCode, respBody):
 #
 @pytest.mark.parametrize('header, respCode, respBody',[
   (None,                    401, [{ 'uid': 3, 'username': 'user3' }]),
-  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }]), 
+  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }]),
   ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }]),
   ({ 'Cert-UID': 'user6' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }, { 'uid': 6, 'username': 'user6' }]),
   ({ 'Cert-UID': 'user7' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }, { 'uid': 6, 'username': 'user6' }, { 'uid': 7, 'username': 'user7' }]),
@@ -80,33 +80,33 @@ def test_deletePending(client, header, uid, respCode, respBody):
 @pytest.mark.parametrize('header, uid, role, respCode, pending, registered', [
   (
     None, 3, 'subscriber', 401,
-    [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }], 
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'fake' }, 3, 'subscriber', 403,
-    [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }], 
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'subscriber' }, 3, 'subscriber', 403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'provider',   403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'admin',      403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'foo',        400,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'subscriber',        204,
@@ -115,7 +115,8 @@ def test_deletePending(client, header, uid, respCode, respBody):
       { 'username': 'admin', 'uid': 1, 'role': 'admin' },
       { 'username': 'provider', 'uid': 2, 'role': 'provider' },
       { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },
-      { 'username': 'user3', 'uid': 4, 'role': 'subscriber' }
+      { 'username': 'metrics', 'uid': 4, 'role': 'metrics' },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber' }
     ]
   ),
   (
@@ -125,8 +126,9 @@ def test_deletePending(client, header, uid, respCode, respBody):
       { 'username': 'admin', 'uid': 1, 'role': 'admin' },
       { 'username': 'provider', 'uid': 2, 'role': 'provider' },
       { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },
-      { 'username': 'user3', 'uid': 4, 'role': 'subscriber' },
-      { 'username': 'user7', 'uid': 5, 'role': 'admin' }
+      { 'username': 'metrics', 'uid': 4, 'role': 'metrics' },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber' },
+      { 'username': 'user7', 'uid': 6, 'role': 'admin' }
     ]
   )
 ])
@@ -144,6 +146,7 @@ def test_movePending(client, header, uid, role, respCode, pending, registered):
 
 def test_firstRegistration(client):
   # Delete all accounts
+  assert client.delete('/sdtp/v1/accounts/6', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/5', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/4', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/3', headers = { 'Cert-UID': 'admin' }).status_code == 204
@@ -154,4 +157,4 @@ def test_firstRegistration(client):
   response = client.get('/sdtp/v1/accounts', headers = { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 6 }]
+  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 7 }]

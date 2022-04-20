@@ -17,6 +17,9 @@ staleList   = Gauge('stale_files', 'Number of files no longer in any subscriber 
 userPending = Gauge('pending_files', 'Number of files pending to be acknowledged for user', ['username'])
 
 def getMetrics():
+  if g.role not in ['admin', 'provider', 'metrics']:
+    current_app.logger.info('Role is not an admin, provider, or metrics')
+    return Response('', status=403)
   current_app.logger.info('Generating metrics')
   try:
     with g.db:

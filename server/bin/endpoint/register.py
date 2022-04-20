@@ -69,7 +69,7 @@ def delPendingAccount(uid):
 
 def movePendingAccount(uid):
   current_app.logger.info('Moving uid %s to active', uid)
-  if request.args.get('role') not in ['admin', 'provider', 'subscriber']:
+  if request.args.get('role') not in ['admin', 'provider', 'subscriber', 'metrics']:
     current_app.logger.info('Unknown role requested: %s', request.args.get('role'))
     return Response('', status = 400)
   if g.role not in ['admin', 'provider']:
