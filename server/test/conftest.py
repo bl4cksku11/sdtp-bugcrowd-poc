@@ -32,7 +32,8 @@ def _clientPopulate(connection, fileexp):
       [
         ('admin', 'admin'),
         ('provider', 'provider'),
-        ('subscriber', 'subscriber')
+        ('subscriber', 'subscriber'),
+        ('metrics', 'metrics')
       ]
     )
     execute_values(

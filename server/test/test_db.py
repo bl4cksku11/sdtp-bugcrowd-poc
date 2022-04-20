@@ -8,4 +8,4 @@ def test_schema(client):
   with connection:
     with connection.cursor() as curs:
       curs.execute('SELECT * FROM account')
-      assert curs.rowcount == 3
+      assert curs.rowcount == 4
