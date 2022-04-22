@@ -12,9 +12,9 @@ for name in list(REGISTRY._names_to_collectors.values()):
   with suppress(KeyError):
     REGISTRY.unregister(name)
 
-fileList    = Gauge('all_files',   'Number of files still tracked by SDTP')
-staleList   = Gauge('stale_files', 'Number of files no longer in any subscriber queue')
-userPending = Gauge('pending_files', 'Number of files pending to be acknowledged for user', ['username'])
+fileList    = Gauge('sdtp_all_files',   'Number of files still tracked by SDTP')
+staleList   = Gauge('sdtp_stale_files', 'Number of files no longer in any subscriber queue')
+userPending = Gauge('sdtp_pending_files', 'Number of files pending to be acknowledged for user', ['username'])
 
 def getMetrics():
   if g.role not in ['admin', 'provider', 'metrics']:

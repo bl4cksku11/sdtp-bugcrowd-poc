@@ -10,33 +10,33 @@ from flask import json
   (
     {'Cert-UID': 'admin'},
     200,
-    """# HELP all_files Number of files still tracked by SDTP
-# TYPE all_files gauge
-all_files 4.0
-# HELP stale_files Number of files no longer in any subscriber queue
-# TYPE stale_files gauge
-stale_files 0.0
-# HELP pending_files Number of files pending to be acknowledged for user
-# TYPE pending_files gauge
-pending_files{username="admin"} 2.0
-pending_files{username="provider"} 1.0
-pending_files{username="subscriber"} 4.0
+    """# HELP sdtp_all_files Number of files still tracked by SDTP
+# TYPE sdtp_all_files gauge
+sdtp_all_files 4.0
+# HELP sdtp_stale_files Number of files no longer in any subscriber queue
+# TYPE sdtp_stale_files gauge
+sdtp_stale_files 0.0
+# HELP sdtp_pending_files Number of files pending to be acknowledged for user
+# TYPE sdtp_pending_files gauge
+sdtp_pending_files{username="admin"} 2.0
+sdtp_pending_files{username="provider"} 1.0
+sdtp_pending_files{username="subscriber"} 4.0
 """
   ),
   (
     {'Cert-UID': 'metrics'},
     200,
-    """# HELP all_files Number of files still tracked by SDTP
-# TYPE all_files gauge
-all_files 4.0
-# HELP stale_files Number of files no longer in any subscriber queue
-# TYPE stale_files gauge
-stale_files 0.0
-# HELP pending_files Number of files pending to be acknowledged for user
-# TYPE pending_files gauge
-pending_files{username="admin"} 2.0
-pending_files{username="provider"} 1.0
-pending_files{username="subscriber"} 4.0
+    """# HELP sdtp_all_files Number of files still tracked by SDTP
+# TYPE sdtp_all_files gauge
+sdtp_all_files 4.0
+# HELP sdtp_stale_files Number of files no longer in any subscriber queue
+# TYPE sdtp_stale_files gauge
+sdtp_stale_files 0.0
+# HELP sdtp_pending_files Number of files pending to be acknowledged for user
+# TYPE sdtp_pending_files gauge
+sdtp_pending_files{username="admin"} 2.0
+sdtp_pending_files{username="provider"} 1.0
+sdtp_pending_files{username="subscriber"} 4.0
 """
  )
 ])
