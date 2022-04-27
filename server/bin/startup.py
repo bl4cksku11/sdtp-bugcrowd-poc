@@ -43,7 +43,7 @@ db = psycopg2.connect(service='sdtp')
 
 with app.app_context():
   flask_migrate.upgrade('../db/')
-  cleanup.setupCleanup(app.config['SDTP']['cleanup'], app.config['SDTP']['logLevel'])
+  cleanup.setupCleanup(app.config['SDTP']['cleanup'], app.config['SDTP']['cleanupLimit'], app.config['SDTP']['logLevel'])
 
 apiV1 = Blueprint('v1', __name__, url_prefix='/sdtp/v1')
 
