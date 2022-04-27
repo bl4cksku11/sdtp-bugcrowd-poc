@@ -28,7 +28,7 @@ def getMetrics():
         fileList.set(curs.fetchone()[0])
         curs.execute('SELECT COUNT(*) FROM file LEFT JOIN subfiles USING(fid) WHERE subfiles.fid IS NULL')
         staleList.set(curs.fetchone()[0])
-        curs.execute('SELECT COUNT(*), username FROM subfiles JOIN account USING(uid) GROUP BY uid,username')
+        curs.execute('SELECT COUNT(fid), username FROM account LEFT JOIN subfiles USING(uid) GROUP BY uid')
         results = curs.fetchall()
         for user in results:
           userPending.labels(username=user[1]).set(user[0])
