@@ -29,17 +29,15 @@ def cleanupDB(queryLimit):
         """, (queryLimit,)
       )
       fileIds = list(v['fid'] for v in cursor.fetchall())
-      fileList1 = []
-      if len(fileIds) > 0 :
-        cursor.execute(
-          """
-            SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
-            FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
-            WHERE file.fid in (%s)
-            GROUP BY file.fid
-          """, (fileIds,)
-        )
-        fileList1 = cursor.fetchall()
+      cursor.execute(
+        """
+          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
+          FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
+          WHERE file.fid = ANY (%s)
+          GROUP BY file.fid
+        """, (fileIds,)
+      )
+      fileList1 = cursor.fetchall()
       cursor.execute(
         """
           SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
