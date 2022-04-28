@@ -22,14 +22,24 @@ def cleanupDB(queryLimit):
     with connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
       cursor.execute(
         """
-          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
-          FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
+          SELECT fid
+          FROM file f 
           WHERE expires < NOW()
-          GROUP BY file.fid
           LIMIT %s FOR UPDATE
         """, (queryLimit,)
       )
-      fileList1 = cursor.fetchall()
+      fileIds = list(v['fid'] for v in cursor.fetchall())
+      fileList1 = []
+      if len(fileIds) > 0 :
+        cursor.execute(
+          """
+            SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
+            FROM file f LEFT JOIN subfiles ON file.fid = subfiles.fid
+            WHERE file.fid in (%s)
+            GROUP BY file.fid
+          """, (fileIds,)
+        )
+        fileList1 = cursor.fetchall()
       cursor.execute(
         """
           SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
@@ -38,6 +48,7 @@ def cleanupDB(queryLimit):
         """, (queryLimit,)
       )
       fileList2 = cursor.fetchall()
+      # From https://stackoverflow.com/questions/11092511/list-of-unique-dictionaries
       fileList = list({v['fid']:v for v in fileList1 + fileList2 }.values())
       for f in fileList:
         try:
