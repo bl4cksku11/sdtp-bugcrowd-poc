@@ -23,7 +23,7 @@ def cleanupDB(queryLimit):
       cursor.execute(
         """
           SELECT fid
-          FROM file f 
+          FROM file
           WHERE expires < NOW()
           LIMIT %s FOR UPDATE
         """, (queryLimit,)
@@ -34,7 +34,7 @@ def cleanupDB(queryLimit):
         cursor.execute(
           """
             SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
-            FROM file f LEFT JOIN subfiles ON file.fid = subfiles.fid
+            FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
             WHERE file.fid in (%s)
             GROUP BY file.fid
           """, (fileIds,)
