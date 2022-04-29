@@ -1,6 +1,7 @@
 maxFiles: 10000
 expiration: 15638400
 registerExpiration: 604800
-cleanup: 86400
+cleanup: 300
+cleanupLimit: 1000
 logLevel: DEBUG
 maxUpload: 10485760

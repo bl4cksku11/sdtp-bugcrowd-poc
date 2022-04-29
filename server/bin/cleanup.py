@@ -7,7 +7,7 @@ import json
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-def cleanupDB():
+def cleanupDB(queryLimit):
   connection = psycopg2.connect('service=sdtp')
   # Deleted all expired pending accounts
   with connection:
@@ -22,18 +22,32 @@ def cleanupDB():
     with connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
       cursor.execute(
         """
+          SELECT fid
+          FROM file
+          WHERE expires < NOW()
+          LIMIT %s FOR UPDATE SKIP LOCKED
+        """, (queryLimit,)
+      )
+      fileIds = list(v['fid'] for v in cursor.fetchall())
+      cursor.execute(
+        """
           SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
           FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
-          WHERE expires < NOW()
+          WHERE file.fid = ANY (%s)
           GROUP BY file.fid
-          UNION
-          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
-          FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
-          GROUP BY file.fid
-          HAVING COUNT(subfiles.uid) = 0
-        """
+        """, (fileIds,)
       )
-      fileList = cursor.fetchall()
+      fileList1 = cursor.fetchall()
+      cursor.execute(
+        """
+          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
+          FROM file WHERE NOT EXISTS (SELECT 1 FROM subfiles WHERE file.fid = subfiles.fid)
+          LIMIT %s FOR UPDATE SKIP LOCKED
+        """, (queryLimit,)
+      )
+      fileList2 = cursor.fetchall()
+      # From https://stackoverflow.com/questions/11092511/list-of-unique-dictionaries
+      fileList = list({v['fid']:v for v in fileList1 + fileList2 }.values())
       for f in fileList:
         try:
           f['pending'] = f['pending'].split()
@@ -50,7 +64,7 @@ def cleanupDB():
           logging.getLogger('sdtp_cleanup').error(str(err).replace("\n", "\\n"))
 
 
-def setupCleanup(interval, logLevel):
+def setupCleanup(interval, queryLimit, logLevel):
   formatter = logging.Formatter('[%(asctime)s] [%(levelname)s] [] %(message)s')
   sh = logging.StreamHandler()
   sh.setFormatter(formatter)
@@ -58,7 +72,7 @@ def setupCleanup(interval, logLevel):
   logging.getLogger('sdtp_cleanup').setLevel(logLevel)
 
   scheduler = BackgroundScheduler()
-  scheduler.add_job(func=cleanupDB, trigger="interval", seconds=interval)
+  scheduler.add_job(func=cleanupDB, args=[queryLimit], trigger="interval", seconds=interval)
   scheduler.start()
 
   atexit.register(lambda: scheduler.shutdown())
