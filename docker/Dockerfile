@@ -1,4 +1,4 @@
-FROM registry.modaps.eosdis.nasa.gov/infrastructure/baseline/uwsgi:1-Python
+FROM registry.modaps.eosdis.nasa.gov/infrastructure/baseline/uwsgi:2-Python
 LABEL maintainer="Navid.Golpayegani@nasa.gov"
 
 RUN apt-get update
