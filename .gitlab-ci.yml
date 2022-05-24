@@ -39,7 +39,9 @@ Test:
     - cat /builds/error.log
   artifacts:
     reports:
-      cobertura: server/coverage.xml
+      coverage_report:
+        path: server/coverage.xml
+        coverage_format: cobertura
       junit: server/junit.xml
 
 Build:
