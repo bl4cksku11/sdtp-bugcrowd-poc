@@ -59,12 +59,17 @@ def deleteFile(fileID, endFileID = None):
       with g.db.cursor() as curs:
         curs.execute(
           """
-            DELETE FROM subfiles WHERE subfiles.uid IN 
+            DELETE FROM subfiles USING file WHERE subfiles.uid IN 
             (SELECT uid FROM account where username = %(username)s) AND
-            subfiles.fid between %(fileID)s AND %(endFileID)s
+            subfiles.fid between %(fileID)s AND %(endFileID)s AND
+            subfiles.fid = file.fid
+            RETURNING file.fid, file.name
           """,
           { 'username': g.username, 'fileID': fileID, 'endFileID': endFileID }
         )
+        fileList = cursor.fetchall()
+        for f in fileList:
+          current_app.logger.info('Deleted file %s with fid %s', f['name'], f['fid'])
         resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error deleting file IDs: %s', str(err).replace("\n","\\n"))
@@ -217,7 +222,7 @@ def storeFile():
           curs.execute(query, queryParams)
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
-
+          current_app.logger.info('Inserted file %s with fid %s', file['name'], fid)
         return Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
