@@ -67,7 +67,7 @@ def deleteFile(fileID, endFileID = None):
           """,
           { 'username': g.username, 'fileID': fileID, 'endFileID': endFileID }
         )
-        fileList = cursor.fetchall()
+        fileList = curs.fetchall()
         for f in fileList:
           current_app.logger.info('Deleted file %s with fid %s', f['name'], f['fid'])
         resp = Response('', status = 204)
