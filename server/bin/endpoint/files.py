@@ -56,14 +56,14 @@ def deleteFile(fileID, endFileID = None):
   current_app.logger.info('Delete file request: [ %s .. %s]', fileID, endFileID)
   try:
     with g.db:
-      with g.db.cursor() as curs:
+      with g.db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curs:
         curs.execute(
           """
             DELETE FROM subfiles USING file WHERE subfiles.uid IN 
             (SELECT uid FROM account where username = %(username)s) AND
             subfiles.fid between %(fileID)s AND %(endFileID)s AND
             subfiles.fid = file.fid
-            RETURNING file.fid, file.name
+            RETURNING file.name, file.fid
           """,
           { 'username': g.username, 'fileID': fileID, 'endFileID': endFileID }
         )
