@@ -4,6 +4,7 @@ import psycopg2
 import yaml
 import requests
 import json
+import time
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
@@ -58,6 +59,7 @@ def cleanupDB(queryLimit):
               raise RuntimeError('Callback for {fid} failed with {code}. Keeping file around for next cleanup round'.format(fid=f['fid'], code=response.status_code))
             logging.getLogger('sdtp_cleanup').debug('Callback for %s succeeded. Deleting file', f['fid'])
           cursor.execute('DELETE FROM file WHERE fid = %(fid)s', f)
+          logging.getLogger('sdtp_cleanup').info('Deleted %s with fid %s, pending fids %s, and expiration %s at %s', f['name'], f['fid'], ','.join(f['pending']), f['expires'], int(time.time()))
         except RuntimeError as err:
           logging.getLogger('sdtp_cleanup').error(str(err).replace("\n", "\\n"))
         except requests.exceptions.RequestException as err:

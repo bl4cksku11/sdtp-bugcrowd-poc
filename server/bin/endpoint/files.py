@@ -56,15 +56,20 @@ def deleteFile(fileID, endFileID = None):
   current_app.logger.info('Delete file request: [ %s .. %s]', fileID, endFileID)
   try:
     with g.db:
-      with g.db.cursor() as curs:
+      with g.db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curs:
         curs.execute(
           """
-            DELETE FROM subfiles WHERE subfiles.uid IN 
+            DELETE FROM subfiles USING file WHERE subfiles.uid IN 
             (SELECT uid FROM account where username = %(username)s) AND
-            subfiles.fid between %(fileID)s AND %(endFileID)s
+            subfiles.fid between %(fileID)s AND %(endFileID)s AND
+            subfiles.fid = file.fid
+            RETURNING file.name, file.fid
           """,
           { 'username': g.username, 'fileID': fileID, 'endFileID': endFileID }
         )
+        fileList = curs.fetchall()
+        for f in fileList:
+          current_app.logger.info('Deleted file %s with fid %s', f['name'], f['fid'])
         resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error deleting file IDs: %s', str(err).replace("\n","\\n"))
@@ -217,7 +222,7 @@ def storeFile():
           curs.execute(query, queryParams)
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
-
+          current_app.logger.info('Inserted file %s with fid %s', file['name'], fid)
         return Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
