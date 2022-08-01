@@ -109,6 +109,20 @@ def getUsername():
         # Check if admin role and allow impersonation
         if g.role == 'admin' and request.headers.get('SDTP-Impersonate-User'):
           g.username = request.headers.get('SDTP-Impersonate-User')
+          if g.username.isdecimal():
+            try:
+              with g.db:
+                with g.db.cursor() as curs:
+                  curs.execute("SELECT username FROM account WHERE uid = %(uid)s",
+                  { 'uid': g.username })
+                  if curs.rowcount == 1:
+                    g.username = curs.fetchone()[0]
+                  else:
+                    app.logger.error('Username for uid %s not found', g.username)
+                    return Response('', status=400)
+            except psycopg2.OperationalError as err: # pragma: no cover
+              app.log.error('DB error while looking up username: %s', str(err).replace("\n","\\n"))
+              return Response('', status = 400)
           getRole()
       except RuntimeError as err:
         app.logger.error(str(err).replace("\n", "\\n"))
