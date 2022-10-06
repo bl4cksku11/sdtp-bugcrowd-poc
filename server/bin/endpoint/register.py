@@ -4,8 +4,15 @@ from flask    import current_app
 from flask    import jsonify
 from flask    import request
 from datetime import timedelta
+import re
 
 import psycopg2
+
+def aliasFromUsername(username):
+  match = re.search(r"CN=([A-Za-z0-1_-]+)", username)
+  alias = match.group(1)
+  return alias
+
 
 def registerAccount():
   current_app.logger.info('Register User request')
@@ -84,12 +91,13 @@ def movePendingAccount(uid):
         current_app.logger.debug('Creating account')
         curs.execute(
           """
-          INSERT INTO account (username, role) VALUES (
+          INSERT INTO account (username, role, alias) VALUES (
             (SELECT username FROM pending_accounts WHERE uid = %(uid)s),
-            %(role)s
+            %(role)s,
+            %(alias)s
           )
           """,
-          { 'uid': uid, 'role': request.args.get('role') }
+          { 'uid': uid, 'role': request.args.get('role'), 'alias': aliasFromUsername(username) }
         )
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)

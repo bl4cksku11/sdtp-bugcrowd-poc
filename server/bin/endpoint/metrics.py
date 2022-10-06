@@ -14,7 +14,7 @@ for name in list(REGISTRY._names_to_collectors.values()):
 
 fileList    = Gauge('sdtp_all_files',   'Number of files still tracked by SDTP')
 staleList   = Gauge('sdtp_stale_files', 'Number of files no longer in any subscriber queue')
-userPending = Gauge('sdtp_pending_files', 'Number of files pending to be acknowledged for user', ['username'])
+userPending = Gauge('sdtp_pending_files', 'Number of files pending to be acknowledged for user', ['username', 'alias'])
 
 def getMetrics():
   if g.role not in ['admin', 'provider', 'metrics']:
@@ -28,10 +28,10 @@ def getMetrics():
         fileList.set(curs.fetchone()[0])
         curs.execute('SELECT COUNT(*) FROM file LEFT JOIN subfiles USING(fid) WHERE subfiles.fid IS NULL')
         staleList.set(curs.fetchone()[0])
-        curs.execute('SELECT COUNT(fid), username FROM account LEFT JOIN subfiles USING(uid) GROUP BY uid')
+        curs.execute('SELECT COUNT(fid), username, alias FROM account LEFT JOIN subfiles USING(uid) GROUP BY uid')
         results = curs.fetchall()
         for user in results:
-          userPending.labels(username=user[1]).set(user[0])
+          userPending.labels(username=user[1]).labels(alias=user[2]).set(user[0])
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error while generating metrics: %s', str(err).replace("\n","\\n"))
     resp = Response('', status = 404)
