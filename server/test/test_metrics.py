@@ -18,10 +18,10 @@ sdtp_all_files 4.0
 sdtp_stale_files 0.0
 # HELP sdtp_pending_files Number of files pending to be acknowledged for user
 # TYPE sdtp_pending_files gauge
-sdtp_pending_files{username="metrics"} 0.0
-sdtp_pending_files{username="provider"} 1.0
-sdtp_pending_files{username="subscriber"} 4.0
-sdtp_pending_files{username="admin"} 2.0
+sdtp_pending_files{alias="None",username="metrics"} 0.0
+sdtp_pending_files{alias="None",username="provider"} 1.0
+sdtp_pending_files{alias="None",username="subscriber"} 4.0
+sdtp_pending_files{alias="None",username="admin"} 2.0
 """
   ),
   (
@@ -35,10 +35,10 @@ sdtp_all_files 4.0
 sdtp_stale_files 0.0
 # HELP sdtp_pending_files Number of files pending to be acknowledged for user
 # TYPE sdtp_pending_files gauge
-sdtp_pending_files{username="metrics"} 0.0
-sdtp_pending_files{username="provider"} 1.0
-sdtp_pending_files{username="subscriber"} 4.0
-sdtp_pending_files{username="admin"} 2.0
+sdtp_pending_files{alias="None",username="metrics"} 0.0
+sdtp_pending_files{alias="None",username="provider"} 1.0
+sdtp_pending_files{alias="None",username="subscriber"} 4.0
+sdtp_pending_files{alias="None",username="admin"} 2.0
 """
  )
 ])
