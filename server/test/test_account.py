@@ -37,8 +37,8 @@ def test_listAccounts(client, header, respCode, expected):
     {'username': 'metrics',   'uid': 4, 'role': 'metrics',  'alias': None},
   ]),
   ({'Cert-UID': 'admin' },      2, 204, [
-    {'username': 'admin',     'uid': 1, 'role': 'admin'},
-    {'username': 'metrics',   'uid': 4, 'role': 'metrics'},
+    {'username': 'admin',     'uid': 1, 'role': 'admin', 'alias': None},
+    {'username': 'metrics',   'uid': 4, 'role': 'metrics', 'alias': None},
   ]),
 ])
 def test_deleteAccounts(client, header, uid, respCode, expected):

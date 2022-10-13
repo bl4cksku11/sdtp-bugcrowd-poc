@@ -31,7 +31,7 @@ def getMetrics():
         curs.execute('SELECT COUNT(fid), username, alias FROM account LEFT JOIN subfiles USING(uid) GROUP BY uid')
         results = curs.fetchall()
         for user in results:
-          userPending.labels(username=user[1]).labels(alias=user[2]).set(user[0])
+          userPending.labels(username=user[1], alias=user[2]).set(user[0])
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error while generating metrics: %s', str(err).replace("\n","\\n"))
     resp = Response('', status = 404)
