@@ -97,7 +97,7 @@ def movePendingAccount(uid):
             %(alias)s
           )
           """,
-          { 'uid': uid, 'role': request.args.get('role'), 'alias': aliasFromUsername(username) }
+          { 'uid': uid, 'role': request.args.get('role'), 'alias': None }
         )
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)
