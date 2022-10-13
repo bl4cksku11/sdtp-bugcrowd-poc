@@ -10,8 +10,8 @@ import time
   (None,                         401, None),
   ({ 'Cert-UID': 'fake' },       403, None),
   ({ 'Cert-UID': 'subscriber' }, 403, None),
-  ({ 'Cert-UID': 'admin' },      200, [{ 'uid': 1, 'username': 'user1', 'alias': None }, { 'uid': 2, 'username': 'user2', 'alias': None }, { 'uid': 3, 'username': 'user3', 'alias': None }]),
-  ({ 'Cert-UID': 'provider' },   200, [{ 'uid': 1, 'username': 'user1', 'alias': None }, { 'uid': 2, 'username': 'user2', 'alias': None }, { 'uid': 3, 'username': 'user3', 'alias': None }])
+  ({ 'Cert-UID': 'admin' },      200, [{ 'uid': 1, 'username': 'user1' }, { 'uid': 2, 'username': 'user2' }, { 'uid': 3, 'username': 'user3' }]),
+  ({ 'Cert-UID': 'provider' },   200, [{ 'uid': 1, 'username': 'user1' }, { 'uid': 2, 'username': 'user2' }, { 'uid': 3, 'username': 'user3' }])
 ])
 def test_pending(client, header, respCode, respBody):
   response = client.get('/sdtp/v1/register', headers = header)
@@ -26,8 +26,8 @@ def test_pending(client, header, respCode, respBody):
 @pytest.mark.parametrize('sleepTime, header, respCode, respBody',[
   (7, None,                         401, None),
   (0, { 'Cert-UID': 'fake' },       403, None),
-  (0, { 'Cert-UID': 'admin' },      200, [{ 'uid': 3, 'username': 'user3', 'alias': None }]),
-  (0, { 'Cert-UID': 'provider' },   200, [{ 'uid': 3, 'username': 'user3', 'alias': None }]),
+  (0, { 'Cert-UID': 'admin' },      200, [{ 'uid': 3, 'username': 'user3' }]),
+  (0, { 'Cert-UID': 'provider' },   200, [{ 'uid': 3, 'username': 'user3' }]),
   (0, { 'Cert-UID': 'subscriber' }, 403, None)
 ])
 def test_timedOutPending(client, sleepTime, header, respCode, respBody):
