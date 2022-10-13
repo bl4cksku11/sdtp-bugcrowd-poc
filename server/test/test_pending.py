@@ -42,11 +42,11 @@ def test_timedOutPending(client, sleepTime, header, respCode, respBody):
 # Register a new pending account
 #
 @pytest.mark.parametrize('header, respCode, respBody',[
-  (None,                    401, [{ 'uid': 3, 'username': 'user3', 'alias': None }]),
-  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3', 'alias': None}, { 'uid': 4, 'username': 'user4', 'alias': None }]),
-  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3', 'alias': None}, { 'uid': 4, 'username': 'user4', 'alias': None }]),
-  ({ 'Cert-UID': 'user6' }, 204, [{ 'uid': 3, 'username': 'user3', 'alias': None}, { 'uid': 4, 'username': 'user4', 'alias': None }, { 'uid': 6, 'username': 'user6', 'alias': None }]),
-  ({ 'Cert-UID': 'user7' }, 204, [{ 'uid': 3, 'username': 'user3', 'alias': None}, { 'uid': 4, 'username': 'user4', 'alias': None }, { 'uid': 6, 'username': 'user6', 'alias': None }, { 'uid': 7, 'username': 'user7', 'alias': None }]),
+  (None,                    401, [{ 'uid': 3, 'username': 'user3'}]),
+  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }]),
+  ({ 'Cert-UID': 'user4' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }]),
+  ({ 'Cert-UID': 'user6' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }, { 'uid': 6, 'username': 'user6' }]),
+  ({ 'Cert-UID': 'user7' }, 204, [{ 'uid': 3, 'username': 'user3'}, { 'uid': 4, 'username': 'user4' }, { 'uid': 6, 'username': 'user6' }, { 'uid': 7, 'username': 'user7' }]),
 ])
 def test_createPending(client, header, respCode, respBody):
   response = client.put('/sdtp/v1/register', headers = header)
