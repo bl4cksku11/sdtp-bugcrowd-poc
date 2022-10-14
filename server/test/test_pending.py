@@ -77,63 +77,63 @@ def test_deletePending(client, header, uid, respCode, respBody):
 #
 # Move Pending account to registered
 #
-@pytest.mark.parametrize('header, uid, role, respCode, pending, registered', [
+@pytest.mark.parametrize('header, uid, role, alias, respCode, pending, registered', [
   (
-    None, 3, 'subscriber', 401,
+    None, 3, 'subscriber', None, 401,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'fake' }, 3, 'subscriber', 403,
+    { 'Cert-UID': 'fake' }, 3, 'subscriber', None, 403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'subscriber' }, 3, 'subscriber', 403,
+    { 'Cert-UID': 'subscriber' }, 3, 'subscriber', None, 403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'provider' },   3, 'provider',   403,
+    { 'Cert-UID': 'provider' },   3, 'provider', None,   403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'provider' },   3, 'admin',      403,
+    { 'Cert-UID': 'provider' },   3, 'admin', None,      403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'provider' },   3, 'foo',        400,
+    { 'Cert-UID': 'provider' },   3, 'foo', None,        400,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
     [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
   ),
   (
-    { 'Cert-UID': 'provider' },   3, 'subscriber',        204,
+    { 'Cert-UID': 'provider' },   3, 'subscriber', 'alias_for_user3',        204,
     [{ 'uid': 7, 'username': 'user7' }],
     [
       { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },
       { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },
       { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },
       { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None },
-      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': None }
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3' }
     ]
   ),
   (
-    { 'Cert-UID': 'admin' },   7, 'admin',        204,
+    { 'Cert-UID': 'admin' },   7, 'admin', None,        204,
     [],
     [
       { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },
       { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },
       { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },
       { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None },
-      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': None },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3' },
       { 'username': 'user7', 'uid': 6, 'role': 'admin', 'alias': None }
     ]
   )
 ])
-def test_movePending(client, header, uid, role, respCode, pending, registered):
-  response = client.patch('/sdtp/v1/register/' + str(uid), headers = header, query_string = {'role': role})
+def test_movePending(client, header, uid, role, alias, respCode, pending, registered):
+  response = client.patch('/sdtp/v1/register/' + str(uid), headers = header, query_string = {'role': role, 'alias': alias})
   assert response.status_code == respCode
   response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
   assert response.status_code == 200
