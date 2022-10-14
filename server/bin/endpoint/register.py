@@ -4,14 +4,8 @@ from flask    import current_app
 from flask    import jsonify
 from flask    import request
 from datetime import timedelta
-import re
 
 import psycopg2
-
-def aliasFromUsername(username: str) -> str:
-  match = re.search(r"CN=([A-Za-z0-1_-]+)", username)
-  alias = match.group(1)
-  return alias
 
 def validateAlias(alias: str) -> bool:
   if alias is None:
