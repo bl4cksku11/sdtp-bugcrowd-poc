@@ -17,7 +17,7 @@ depends_on = None
 
 
 def upgrade():
-  op.add_column('account', sa.Column('alias', sa.String(256), nullable=True))
+  op.add_column('account', sa.Column('alias', sa.String(256), nullable=True, unique=True))
 
 
 def downgrade():
