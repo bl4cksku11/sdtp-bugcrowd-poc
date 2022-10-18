@@ -463,6 +463,11 @@ paths:
           schema:
             type: string
           description: The role for the account being moved to accepted
+        - in: query
+          name: alias
+          schema:
+            type: string
+          description: An optional alias for the account
       tags:
         - Admin
       responses:

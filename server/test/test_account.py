@@ -2,16 +2,19 @@ import pytest
 import bin.startup
 from flask import json
 
+EXPECTED_USER_LIST = [
+  {'username': 'admin',       'uid': 1, 'role': 'admin',      'alias': None},
+  {'username': 'provider',    'uid': 2, 'role': 'provider',   'alias': None},
+  {'username': 'subscriber',  'uid': 3, 'role': 'subscriber', 'alias': None},
+  {'username': 'metrics',     'uid': 4, 'role': 'metrics',    'alias': None},
+]
+
 @pytest.mark.parametrize('header, respCode, expected', [
-  ( None,                         401, None),
-  ( { 'Cert-UID': 'fake' },       403, None),
-  ( { 'Cert-UID': 'subscriber' }, 403, None),
-  ( { 'Cert-UID': 'provider' },   200,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  ( { 'Cert-UID': 'admin' },      200,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
+  (None,                       401, None),
+  ({'Cert-UID': 'fake'},       403, None),
+  ({'Cert-UID': 'subscriber'}, 403, None),
+  ({'Cert-UID': 'provider'},   200, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'admin'},      200, EXPECTED_USER_LIST),
 ])
 def test_listAccounts(client, header, respCode, expected):
   response = client.get('/sdtp/v1/accounts', headers = header)
@@ -23,34 +26,20 @@ def test_listAccounts(client, header, respCode, expected):
     assert jsdata == expected
 
 @pytest.mark.parametrize('header, uid, respCode, expected', [
-  (
-    None, 3, 401,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'fake' }, 3, 403,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'subscriber' }, 3, 403,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'provider' }, 1, 403,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'provider' }, 2, 403,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'provider' }, 3, 204,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'provider', 'uid': 2, 'role': 'provider' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
-  (
-    { 'Cert-UID': 'admin' }, 2, 204,
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin' },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics' }]
-  ),
+  (None,                        3, 401, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'fake'},        3, 403, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'subscriber'},  3, 403, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'provider'},    1, 403, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'provider'},    2, 403, EXPECTED_USER_LIST),
+  ({'Cert-UID': 'provider' },   3, 204, [
+    {'username': 'admin',     'uid': 1, 'role': 'admin',    'alias': None},
+    {'username': 'provider',  'uid': 2, 'role': 'provider', 'alias': None},
+    {'username': 'metrics',   'uid': 4, 'role': 'metrics',  'alias': None},
+  ]),
+  ({'Cert-UID': 'admin' },      2, 204, [
+    {'username': 'admin',     'uid': 1, 'role': 'admin', 'alias': None},
+    {'username': 'metrics',   'uid': 4, 'role': 'metrics', 'alias': None},
+  ]),
 ])
 def test_deleteAccounts(client, header, uid, respCode, expected):
   response = client.delete('/sdtp/v1/accounts/' + str(uid), headers = header)

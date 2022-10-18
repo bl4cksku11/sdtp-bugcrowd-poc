@@ -13,7 +13,7 @@ def listAccounts():
   try:
     with g.db:
       with g.db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curs:
-        curs.execute("SELECT uid, username, role FROM account")
+        curs.execute("SELECT uid, username, role, alias FROM account")
         return jsonify(curs.fetchall())
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error: %s', str(err).replace("\n", "\\n"))

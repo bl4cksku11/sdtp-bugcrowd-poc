@@ -7,6 +7,13 @@ from datetime import timedelta
 
 import psycopg2
 
+def validateAlias(alias: str) -> bool:
+  if alias is None:
+    return True
+  else:
+    # verify string will fit in postgres table and potentially add other validation checks here
+    return len(alias) < 256
+
 def registerAccount():
   current_app.logger.info('Register User request')
   try:
@@ -78,18 +85,23 @@ def movePendingAccount(uid):
   if g.role == 'provider' and request.args.get('role') != 'subscriber':
     current_app.logger.info('Requesting user is not allowed to create accounts with role %s', request.args.get('role'))
     return Response('', status = 403)
+  alias = request.args.get('alias')
+  if not validateAlias(alias):
+    current_app.logger.info('Invalid alias: %s', alias)
+    return Responce('', status = 403)
   try:
     with g.db:
       with g.db.cursor() as curs:
         current_app.logger.debug('Creating account')
         curs.execute(
           """
-          INSERT INTO account (username, role) VALUES (
+          INSERT INTO account (username, role, alias) VALUES (
             (SELECT username FROM pending_accounts WHERE uid = %(uid)s),
-            %(role)s
+            %(role)s,
+            %(alias)s
           )
           """,
-          { 'uid': uid, 'role': request.args.get('role') }
+          { 'uid': uid, 'role': request.args.get('role'), 'alias': alias }
         )
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)
