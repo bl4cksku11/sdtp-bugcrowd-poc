@@ -65,6 +65,7 @@ Build:
       --dockerfile ${CI_PROJECT_DIR}/docker/Dockerfile
       --destination ${CI_REGISTRY_IMAGE}:${IMAGE_TAG}
       --destination ${CI_REGISTRY_IMAGE}:${IMAGE_TAG%.*}
+      --destination ${CI_REGISTRY_IMAGE}:${IMAGE_TAG%%.*}
 
 Deploy:
   stage: deploy
