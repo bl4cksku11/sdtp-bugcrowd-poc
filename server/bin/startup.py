@@ -22,10 +22,12 @@ try:
   from . import logger
   from . import endpoint
   from . import cleanup
+  from . import version
 except: #pragma: no cover
   import logger
   import endpoint
   import cleanup
+  import version
 
 app = Flask(__name__)
 
@@ -164,7 +166,7 @@ def decodeRequestBody():
 
 @apiV1.route('/', methods=['GET'])
 def status():
-  rv = { 'server': 'running' }
+  rv = { 'server': 'running', 'version': version.VERSION }
   if g.get('username'):
     rv['user'] = g.username
   if g.get('role'):

@@ -112,7 +112,7 @@ def listFiles():
           SELECT fid, tag FROM filetags WHERE files_and_tags.fid = filetags.fid AND (files_and_tags.tag IS NULL OR files_and_tags.tag = filetags.tag)
         )
       ) AS exclude_file WHERE exclude_file.fid = subfiles.fid
-    ) AND subfiles.fid > %s LIMIT %s
+    ) AND subfiles.fid > %s ORDER BY fid LIMIT %s
   ) ORDER BY fid 
   """.format(tagQuery)
 

@@ -5,9 +5,9 @@ from flask import json
 @pytest.mark.parametrize('username, statusCode, expected', [
   (None,         401, None),
   ('fake',       403, None),
-  ('admin',      200, { 'server': 'running', 'db': 'running', 'user': 'admin',      'role': 'admin' }),
-  ('provider',   200, { 'server': 'running', 'db': 'running', 'user': 'provider',   'role': 'provider' }),
-  ('subscriber', 200, { 'server': 'running', 'db': 'running', 'user': 'subscriber', 'role': 'subscriber' })
+  ('admin',      200, { 'server': 'running', 'version': 'UNSET', 'db': 'running', 'user': 'admin',      'role': 'admin' }),
+  ('provider',   200, { 'server': 'running', 'version': 'UNSET', 'db': 'running', 'user': 'provider',   'role': 'provider' }),
+  ('subscriber', 200, { 'server': 'running', 'version': 'UNSET', 'db': 'running', 'user': 'subscriber', 'role': 'subscriber' })
 ])
 def test_base(client, username, statusCode, expected):
   if username:
