@@ -9,7 +9,7 @@ def test_base(client):
   response = client.get('/sdtp/v1/', headers= { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == { 'server': 'running', 'db': 'running', 'user': 'admin', 'role': 'admin' }
+  assert jsdata == { 'server': 'running', 'version': 'UNSET', 'db': 'running', 'user': 'admin', 'role': 'admin' }
   
   # Terminate all existing connections
   db = psycopg2.connect(service='sdtp')
@@ -21,4 +21,4 @@ def test_base(client):
   response = client.get('/sdtp/v1/', headers= { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == { 'server': 'running', 'db': 'running', 'user': 'admin', 'role': 'admin' }
+  assert jsdata == { 'server': 'running', 'version': 'UNSET', 'db': 'running', 'user': 'admin', 'role': 'admin' }
