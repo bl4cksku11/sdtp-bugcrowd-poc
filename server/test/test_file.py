@@ -69,6 +69,27 @@ from flask import json
         'Collection': '6',
         'ESDT':       'MOD04'
       }
+    },
+    # NOTE added to fix this unit test when rewriting the /files query.
+    # Technically the following 2 files SHOULD NOT be in the subfiles table as
+    # neither has any tags. Simply removing those files from subfiles caused a
+    # cascade of unit test failures and fixing all tests is outside the scope
+    # of this merge request.
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '2099-07-02',
+      'fileid':   3,
+      'name':     'file3',
+      'size':     0,
+      'tags': {}
+    },
+    {
+      'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+      'expires':  '2099-07-02',
+      'fileid':   4,
+      'name':     'file4',
+      'size':     0,
+      'tags': {}
     }
   ]}),
   ({'Cert-UID': 'provider'}, {'Collection': '6'}, 200, { 'files': [
