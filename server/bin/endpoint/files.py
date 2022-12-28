@@ -76,6 +76,31 @@ def deleteFile(fileID, endFileID = None):
     resp = Response('', status = 404)
   return resp
 
+SELECT_FILES = """
+SELECT f.fid AS fileid, f.name AS name, f.checksum AS checksum, f.size AS size, TO_CHAR(f.expires, 'YYYY-MM-DD') AS expires, f.extra AS extra 
+FROM file AS f 
+  INNER JOIN subfiles AS sf ON f.fid = sf.fid 
+WHERE
+      sf.uid = (SELECT uid FROM account WHERE username = %s) 
+  AND f.fid > %s
+ORDER BY f.fid ASC 
+LIMIT %s
+"""
+
+SELECT_FILES_WITH_TAGS = """
+SELECT f.fid AS fileid, f.name AS name, f.checksum AS checksum, f.size AS size, TO_CHAR(f.expires, 'YYYY-MM-DD') AS expires, f.extra AS extra 
+FROM file AS f 
+  INNER JOIN subfiles AS sf ON f.fid = sf.fid 
+  INNER JOIN filetags AS ft ON f.fid = ft.fid
+WHERE
+      sf.uid = (SELECT uid FROM account WHERE username = %s) 
+  AND f.fid > %s
+  AND ft.tag IN ({})
+GROUP BY f.fid HAVING COUNT(f.fid) = %s
+ORDER BY f.fid ASC 
+LIMIT %s;
+"""
+
 def listFiles():
   try:
     startFileID = int(request.args.get('startfileid', 0))
@@ -86,37 +111,15 @@ def listFiles():
     return Response('', status = 400)
 
   tags = [ k + '=' + v for k,v in request.args.items() if k not in ['startfileid', 'maxfile'] ]
-
-  # Implement division operator from example at https://studytonight.com/dbms/division-operator.php
-  # First we get all subscribed files
-  # Then we create a cross product with tags limited by user request (or null if no limits by user)
-  # Then we find all files that don't have the required tags
-  # Finally we find all files that are not in the list of files missing required tags
   current_app.logger.info('Listing files with %s tags: %s', len(tags), ','.join(tags))
-  tagLimit = [ 'SELECT null AS tag' ]
-  for tag in tags:
-    tagLimit.append('SELECT %s AS tag')
-  tagQuery = ' union all '.join(tagLimit)
 
-  current_app.logger.debug('Tag limit query is: %s', tagQuery)
-
-  query = """
-  SELECT fid AS fileid, name, checksum, size, TO_CHAR(expires, 'YYYY-MM-DD') as expires, extra FROM file WHERE fid in (
-    SELECT fid FROM subfiles, account WHERE subfiles.uid = account.uid AND account.username = %s AND fid not in (
-      SELECT * FROM (
-        SELECT DISTINCT(fid) FROM (
-          SELECT fid, tag FROM (
-            SELECT fid FROM subfiles, account WHERE account.username = %s AND subfiles.uid = account.uid
-          ) AS first_alias, ({}) AS second_alias
-        ) AS files_and_tags WHERE NOT EXISTS (
-          SELECT fid, tag FROM filetags WHERE files_and_tags.fid = filetags.fid AND (files_and_tags.tag IS NULL OR files_and_tags.tag = filetags.tag)
-        )
-      ) AS exclude_file WHERE exclude_file.fid = subfiles.fid
-    ) AND subfiles.fid > %s ORDER BY fid LIMIT %s
-  ) ORDER BY fid 
-  """.format(tagQuery)
-
-  queryParameters = [ g.username, g.username ] + tags + [ startFileID, maxFiles ]
+  query = SELECT_FILES
+  queryParameters = [ g.username, startFileID ]
+  if len(tags) > 0:
+    query = SELECT_FILES_WITH_TAGS.format(",".join(["%s"] * len(tags)))
+    queryParameters.extend(tags)
+    queryParameters.append(len(tags))
+  queryParameters.append(maxFiles)
 
   current_app.logger.debug('Final query is %s with params %s', query.replace("\n","\\n"), ','.join(str(x) for x in queryParameters))
 
