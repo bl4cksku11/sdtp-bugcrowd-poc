@@ -142,7 +142,7 @@ def listFiles():
             f['tags'][kv[0]] = kv[1]
         return jsonify({ 'files': fileList })
   except psycopg2.OperationalError as err: # pragma: no cover
-    current_app.logger.error('DB error: ', str(err).replace("\n","\\n"))
+    current_app.logger.error('DB error: %s', str(err).replace("\n","\\n"))
     return Response('', 500)
     
 def storeFile():
