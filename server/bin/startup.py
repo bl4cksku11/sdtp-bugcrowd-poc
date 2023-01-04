@@ -18,16 +18,10 @@ import zlib
 
 import psycopg2
 
-try:
-  from . import logger
-  from . import endpoint
-  from . import cleanup
-  from . import version
-except: #pragma: no cover
-  import logger
-  import endpoint
-  import cleanup
-  import version
+import logger
+import endpoint
+import cleanup
+import version
 
 app = Flask(__name__)
 

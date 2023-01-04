@@ -17,6 +17,7 @@ Test:
   variables:
     POSTGRES_PASSWORD: test
     PYTEST_ADDOPTS: --junit-xml=junit.xml
+    PYTHONPATH: ${CI_PROJECT_DIR}/server/bin/
   before_script:
     - mkdir /etc/postgresql-common
     - touch /etc/postgresql-common/pg_service.conf
