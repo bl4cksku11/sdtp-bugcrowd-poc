@@ -35,7 +35,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql:///?service=sdtp'
 dbAlchemy = SQLAlchemy(app)
 migrate = Migrate(app, dbAlchemy)
 
-db = psycopg2.connect(service='sdtp')
+db = None
 
 with app.app_context():
   flask_migrate.upgrade('../db/')
@@ -69,6 +69,8 @@ def requestID():
 def getDB():
   global db
   app.logger.debug('Request Received. Assigning DB handle')
+  if db is None:
+    db = psycopg2.connect(service='sdtp')
   try:
     with db as conn:
       with conn.cursor() as cur:
