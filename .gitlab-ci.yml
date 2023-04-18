@@ -74,14 +74,12 @@ Deploy:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
   environment:
     name: ${DEPLOY_ENV}
-    kubernetes:
-      namespace: web-${DEPLOY_ENV}
     on_stop: Stop Deploy
   rules:
-    # - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
-    #   variables:
-    #     DEPLOY_ENV: test
-    #     IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+      variables:
+        DEPLOY_ENV: test/${CI_COMMIT_BRANCH}
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
     - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       variables:
         DEPLOY_ENV: stage
@@ -96,7 +94,7 @@ Deploy:
     - job: Test
       artifacts: false
   script:
-    - kustomize create --resources deploy/kubernetes/deployment.yaml,deploy/kubernetes/service.yaml
+    - kustomize create --resources deploy/kubernetes/deployment.yaml,deploy/kubernetes/service.yaml,${INGRESS}
     - kustomize edit add annotation app.gitlab.com/env:${CI_ENVIRONMENT_SLUG} app.gitlab.com/app:${CI_PROJECT_PATH_SLUG}
     - kustomize edit set image sdtp=${CI_REGISTRY_IMAGE}:${IMAGE_VERSION}
     - kustomize edit set replicas sdtp=${REPLICAS}
@@ -111,16 +109,14 @@ Stop Deploy:
   image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
   environment:
     name: ${DEPLOY_ENV}
-    kubernetes:
-      namespace: web-${DEPLOY_ENV}
     action: stop
   rules:
-    # - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
-    #   variables:
-    #     DEPLOY_ENV: test
-    #     IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
-    #   when: manual
-    #   allow_failure: true
+    - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+      variables:
+        DEPLOY_ENV: test/${CI_COMMIT_BRANCH}
+        IMAGE_VERSION: ${CI_COMMIT_BRANCH}.${CI_PIPELINE_ID}
+      when: manual
+      allow_failure: true
     - if: '$CI_COMMIT_TAG == null && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       variables:
         DEPLOY_ENV: stage
