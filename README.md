@@ -5,87 +5,43 @@ a reliable mechanism to transfer files between Science Data Providers
 and Subscribers.  Rather than individual user-driven file transfers,
 its focus is to establish ongoing machine-to-machine data flow.
 
-This repository includes:
+# Concepts
 
-* An [OpenAPI](doc/openapi.yaml) description of the SDTP API
-* A reference SDTP server
-
-# SDTP Reference Server
-
-The SDTP core code is only responsible for managing the SDTP API endpoints
-as described in the [OpenAPI documentation](doc/openapi.yaml)
+SDTP is a pull mechanism for allowing data `providers` to transfer data
+to data `subscribers`. Data subscribers register data and pertinent metadata
+with SDTP. Based on the `subscription` for the subscribers the data is added
+to each subscriber's queue. Subscribers can query their file queue and download
+the data. Subscribers can acknowledge receipt of files to have it removed from
+their queue. A more detailed explanation is provided in the [documentation](doc).
 
 # Requirements
 
-SDTP core code requires several additional components that can be bundled
-with SDTP or managed separately. These components are:
+SDTP is written in python and requires python 3. Additionally, SDTP requires a 
+PostgreSQL database to store metdata. While SDTP can run as a standalone system
+for testing purposes, an `nginx` or `apache` web server is required both for
+performance and authentication.
 
-1. A Webserver (`nginx` or `apache`)
-2. A Database (`postgres`)
+The recommended way to obtain SDTP is via Docker images provided in our 
+[Docker registry](https://gitlab.modaps.eosdis.nasa.gov/infrastructure/transfers/sdtp/container_registry/29).
+However, source code tar balls are also available in the [releases area](https://gitlab.modaps.eosdis.nasa.gov/infrastructure/transfers/sdtp/-/releases)
 
+The [documentation](doc) directory also provides sample files for 
+deploying SDTP via Docker and Kubernetes.
 
-## Webserver
+## Python Libraries
 
-The web server provides HTTPS termination, client certificate validations,
-and authentication. Additionally, it is recommended that the webserver provide
-the file download capability. The [deployment examples](deploy/) provide sample
-configurations for `apache` and `nginx` web servers.
+The list of python libraries required to run the source code version is:
 
-## Database
+* APScheduler
+* Flask - 2.0.1
+* Flask_Migrate - 2.6.0
+* Flask_SQLAlchemy - 2.5.1
+* prometheus_client - 0.9.0
+* psycopg2 - 2.9.2
+* PyYAML - 6.0
+* Requests - 2.28.2
+* schema - 0.6.7
 
-The `postgresql` server contains all the metadata used by SDTP. This includes
-any user information, subscription information, files SDTP is managing, and any 
-`tags`/`extras` associated with those files.
-
-The database is automatically managed by SDTP and will be automatically upgraded.
-A sample of how to install a postgresql database via Docker and Kubernetes is
-provided in the [deploy documentation](deploy/)
-
-# Customizing Server setup
-
-The reference imlementation comes with several methods of deployment. Including
-`docker-compose`, `docker`, and `Kubernetes`. These various deployment options 
-are described in the [deploy](deploy/) directory.
-
-Many different customizations are available. For example, the database could be
-deployed on an independent host, multiple redundant servers may be desired, the
-front-end authentication could be connected to site authentication, logging may
-be customized and connected to site common logging if desired, etc.
-
-Using these as a guide, the servers could even be deployed outside of
-docker, running the servers directly by using the source code available in the
-[server](server/) directory.
-
-# Data Download
-
-SDTP can provide file contents directly via SDTP or via the web browser. 
-
-While not recommended due to performance, direct SDTP is the easiest method but will 
-incur significant performance penalties. This is only recommended for testing purposes. 
-In production environments it is recommended to offload data downloads to your web server 
-(`nginx` or `apache`).
-
-The method used for data download is dynamically selectable per file that is 
-registered via the SDTP API.
-
-## Download via SDTP
-
-To direct download via SDTP, when registering a file the location should be set to
-`file:/path/to/file`. When a request to retrieve a file is received, SDTP will stream 
-the contents of tile file. SDTP will look for the file at `/path/to/file`.
-
-This method is only recommended for testing as it is very inefficient. 
-
-
-## Download via Browser
-
-SDTP supports downloading files via the `nginx` or `apache` webserver. To use these 
-methods, when registering a file, the location sould be set to `nginx:/path/to/file`
-or `apache:/path/to/file` for `nginx` and `apache` respectively. 
-
-These methods use the `X-Accel-Redirect` and `X-Sendfile` methods supported by those
-servers. For more information see [here for nginx](https://www.nginx.com/resources/wiki/start/topics/examples/xsendfile/)
-and [here for apache](https://tn123.org/mod_xsendfile/)
 
 # Authentication
 
@@ -97,10 +53,6 @@ externally then no certificate information is needed by the deployment. However,
 if all components are managed internally, then `HTTPS` server certificates, and
 the `Certificate Authority` trusted for client certificates need to be provided 
 to the deployment.
-
-# Reference Server Installation / Configuration
-
-See [the deploy examples](deploy/)
 
 # LICENSE
 

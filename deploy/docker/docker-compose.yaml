@@ -6,7 +6,7 @@ version: '3.8'
 
 services:
   sdtp:
-    image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/sdtp:1
+    image: registry.modaps.eosdis.nasa.gov/infrastructure/transfers/sdtp:1
     init: true
     restart: unless-stopped
     configs:
