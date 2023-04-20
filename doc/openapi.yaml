@@ -175,6 +175,20 @@ components:
       schema:
         type: string
         format: uri
+  parameters:
+    impersonate:
+      name: SDTP-Impersonate-User
+      in: header
+      description: User ID of the User this request should run as instead of the authenticated user. Only valid if authenticated user is an administrator
+      schema:
+        type: integer
+    authenticate:
+      name: Cert-UID
+      in: header
+      description: The validated client certificate DN.
+      schema:
+        type: string
+      required: true
   responses:
     Forbidden:
       description: Request is authenticated but user is forbidden from accessing resource
@@ -231,6 +245,8 @@ paths:
       tags:
         - General
       parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
         - in: query
           name: maxfile
           schema:
@@ -266,6 +282,9 @@ paths:
       summary: Push a list of files ready for retrieval
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       requestBody:
         description: |
           The payload of this request is an object containing a list of files. Each
@@ -326,6 +345,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
   /files/{fileid}:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: fileid
         description: Unique numerical ID of file  (For delete can be a range)
@@ -372,6 +393,8 @@ paths:
           $ref: "#/components/responses/NotFound"
   /files/{fileid1}-{fileid2}:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: fileid1
         description: Unique numerical ID of file  (For delete can be a range)
@@ -390,6 +413,9 @@ paths:
       summary: Acknowledge receipt of a range of files from {fileid1} to {fileid2}
       tags:
         - General
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
@@ -406,6 +432,8 @@ paths:
       summary: Register with Server to be granted access
       tags:
         - General
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
@@ -417,6 +445,9 @@ paths:
       summary: List of pending account requests
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '200':
           description: List of usernames pending
@@ -435,6 +466,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
   /register/{uid}:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: uid
         description: Unique numerical ID of user pending registration
@@ -446,6 +479,9 @@ paths:
       summary: Remove account from pending
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
@@ -458,6 +494,8 @@ paths:
     patch:
       summary: Move a pending account to accepted accounts
       parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
         - in: query
           name: role
           schema:
@@ -484,6 +522,9 @@ paths:
       summary: List all accounts
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '200':
           description: List of usernames and the user's role
@@ -502,6 +543,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
   /accounts/{uid}:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: uid
         description: Unique numerical ID of user
@@ -514,6 +557,8 @@ paths:
       tags:
         - Admin
       parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
         - in: query
           name: uid
           schema:
@@ -531,6 +576,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
   /accounts/{uid}/subscriptions:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: uid
         description: Unique ID of user
@@ -542,6 +589,9 @@ paths:
       summary: Get subscriptions of user
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '200':
           description: List of subscriptions for user
@@ -563,6 +613,8 @@ paths:
       tags:
         - Admin
       parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
         - in: query
           name: tags
           description: Subscription restricted to file that meet all provided tags
@@ -585,6 +637,8 @@ paths:
           $ref: "#/components/responses/PayloadTooLarge"
   /accounts/{uid}/subscriptions/{subID}:
     parameters:
+      - $ref: '#/components/parameters/authenticate'
+      - $ref: '#/components/parameters/impersonate'
       - in: path
         name: uid
         required: true
@@ -603,6 +657,9 @@ paths:
       summary: Delete subscription
       tags:
         - Admin
+      parameters:
+        - $ref: '#/components/parameters/authenticate'
+        - $ref: '#/components/parameters/impersonate'
       responses:
         '204':
           $ref: "#/components/responses/NoResponse"
