@@ -20,6 +20,8 @@ spec:
           image: sdtp
           ports:
             - containerPort: 8080
+            - containerPort: 9117
+              name: prometheus
           env:
             - {name: APP_WORKERS, value: "16"}
           resources:
