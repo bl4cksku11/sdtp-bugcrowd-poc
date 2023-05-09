@@ -1,3 +1,4 @@
+prefix: /sdtp/v1
 maxFiles: 1000
 expiration: 15638400
 registerExpiration: 604800
