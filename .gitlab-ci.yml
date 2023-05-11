@@ -94,11 +94,14 @@ Deploy:
     - job: Test
       artifacts: false
   script:
+    - cp server/conf/sdtp.yaml .
+    - "if [ -n '$DEPLOY_PATH' ] ; then sed \"s|prefix: /sdtp/v1|prefix: $DEPLOY_PATH|\" -i sdtp.yaml; fi"
     - kustomize create --resources deploy/kubernetes/deployment.yaml,deploy/kubernetes/service.yaml,${INGRESS}
     - kustomize edit add annotation app.gitlab.com/env:${CI_ENVIRONMENT_SLUG} app.gitlab.com/app:${CI_PROJECT_PATH_SLUG}
     - kustomize edit set image sdtp=${CI_REGISTRY_IMAGE}:${IMAGE_VERSION}
     - kustomize edit set replicas sdtp=${REPLICAS}
     - kustomize edit add transformer ${ANNOTATOR}
+    - kustomize edit add configmap sdtp --disableNameSuffixHash --from-file=sdtp.yaml
     - kustomize build --load-restrictor LoadRestrictionsNone
     - kustomize build --load-restrictor LoadRestrictionsNone | kubectl apply -f -
     - kubectl get deployments -l app=sdtp -o name |
