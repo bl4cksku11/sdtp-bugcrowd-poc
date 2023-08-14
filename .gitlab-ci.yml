@@ -71,7 +71,7 @@ Build:
 
 Deploy:
   stage: deploy
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/baseline/kubernetes:latest
   environment:
     name: ${DEPLOY_ENV}
     on_stop: Stop Deploy
@@ -109,7 +109,7 @@ Deploy:
 
 Stop Deploy:
   stage: deploy
-  image: registry.modaps.eosdis.nasa.gov/infrastructure/aps/containers/kubectl:latest
+  image: registry.modaps.eosdis.nasa.gov/infrastructure/baseline/kubernetes:latest
   environment:
     name: ${DEPLOY_ENV}
     action: stop
