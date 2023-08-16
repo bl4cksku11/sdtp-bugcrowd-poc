@@ -200,5 +200,5 @@ apiV1.add_url_rule('/metrics', 'metrics', endpoint.metrics.getMetrics, methods=[
 app.register_blueprint(apiV1)
 
 # If the script is being run directly, setup up our server.
-if __name__ == 'main': # pragma: no cover
-  app.run(host='0.0.0.0', port=8080, debug=True, use_evalex=False)
+if __name__ == '__main__': # pragma: no cover
+  app.run(host='::', port=8080, debug=True, use_evalex=False)
