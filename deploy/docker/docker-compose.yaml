@@ -45,3 +45,8 @@ configs:
   #   file: nginx.conf
   pgService:
     file: pg_service.conf
+
+#
+# CONFIG: Uncomment if you uncommented the postgres block above
+# volumes:
+#   database:
