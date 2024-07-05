@@ -35,6 +35,11 @@ def getFile(fileID):
           if str.startswith(location, 'nginx:'):
             resp = Response('', status=200, mimetype='text/plain')
             resp.headers['X-Accel-Redirect'] = location[6:]
+            filename = location.split('/')[-1]
+            resp.headers['X-Filename'] = filename
+            resp.headers['Content-Description'] = 'File Transfer'
+            resp.headers['Content-Type'] = 'application/octet-stream'
+            resp.headers['Content-Disposition'] = 'attachment; filename=%s' % filename
           elif str.startswith(location, 'apache:'):
             resp = Response('', status=200, mimetype='text/plain')
             resp.headers['X-Sendfile'] = location[7:]
