@@ -249,8 +249,7 @@ paths:
         - $ref: '#/components/parameters/impersonate'
         - in: query
           name: maxfile
-          description: Limit how many files can be returned for this request.  This 
-          value cannot exceed the maximum number of files defined in the configuration.
+          description: Limit how many files can be returned for this request.  This value cannot exceed the maximum number of files defined in the configuration.
           schema:
             type: integer
         - in: query
