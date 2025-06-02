@@ -1,5 +1,5 @@
 import pytest
-from bin.startup import app
+from bin.startup import app, endpoint
 import psycopg2
 from psycopg2.extras import execute_values
 
@@ -102,3 +102,20 @@ def client():
     with connection.cursor() as curs:
       curs.execute("TRUNCATE TABLE pending_accounts, subfiles, subscription, account, filetags, file RESTART IDENTITY")
   connection.close()
+
+@pytest.fixture()
+def noPromClient():
+  import sys, os
+  os.system('apt purge python3-prometheus-client -y')
+  del sys.modules['bin.startup']
+  del sys.modules['endpoint.metrics']
+  del sys.modules['endpoint']
+  del sys.modules['prometheus_client']
+  from bin.startup import app
+
+  yield app.test_client()
+
+  os.system('apt install --no-install-recommends -y python3-prometheus-client')
+  del sys.modules['bin.startup']
+  del sys.modules['endpoint']
+  from bin.startup import app

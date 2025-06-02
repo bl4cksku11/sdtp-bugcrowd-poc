@@ -195,7 +195,10 @@ apiV1.add_url_rule('/accounts/<int:uid>/subscriptions',            'listSubscrip
 apiV1.add_url_rule('/accounts/<int:uid>/subscriptions',            'createSubscription', endpoint.subscriptions.createSubscription, methods=['PUT'])
 apiV1.add_url_rule('/accounts/<int:uid>/subscriptions/<uuid:sid>', 'deleteSubscription', endpoint.subscriptions.deleteSubscription, methods=['DELETE'])
 
-apiV1.add_url_rule('/metrics', 'metrics', endpoint.metrics.getMetrics, methods=['GET'])
+if hasattr(endpoint, 'metrics'):
+  apiV1.add_url_rule('/metrics', 'metrics', endpoint.metrics.getMetrics, methods=['GET'])
+else:
+  app.logger.info("Failed to import prometheus_client module. The metrics endpoint is disabled")
 
 app.register_blueprint(apiV1)
 

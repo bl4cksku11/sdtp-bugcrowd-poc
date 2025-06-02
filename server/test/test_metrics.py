@@ -47,3 +47,7 @@ def test_listFiles(client, header, respCode, respBody):
   assert response.status_code == respCode
   if respBody:
     assert response.data.decode() == respBody
+
+def test_noMetrics(noPromClient):
+  response = noPromClient.get('/sdtp/v1/metrics', headers = {'Cert-UID': 'admin'})
+  assert response.status_code == 404
