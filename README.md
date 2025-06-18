@@ -9,7 +9,7 @@ its focus is to establish ongoing machine-to-machine data flow.
 
 The primary copy of SDTP is at https://gitlab.modaps.eosdis.nasa.gov/infrastructure/transfers/sdtp.
 If you wish to contribute code, create issues, or ask for help please do so there. 
-Other locations are automatic read only mirrors and are not monitored.
+Other locations are automated read only mirrors and are not monitored.
 
 # Concepts
 
