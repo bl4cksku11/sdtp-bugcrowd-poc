@@ -5,6 +5,12 @@ a reliable mechanism to transfer files between Science Data Providers
 and Subscribers.  Rather than individual user-driven file transfers,
 its focus is to establish ongoing machine-to-machine data flow.
 
+# Bug Reports and Code Contribution
+
+The primary copy of SDTP is at https://gitlab.modaps.eosdis.nasa.gov/infrastructure/transfers/sdtp.
+If you wish to contribute code, create issues, or ask for help please do so there. 
+Other locations are automatic read only mirrors and are not monitored.
+
 # Concepts
 
 SDTP is a pull mechanism for allowing data `providers` to transfer data
