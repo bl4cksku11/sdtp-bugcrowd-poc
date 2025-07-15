@@ -6,8 +6,8 @@ from flask import json
   (None,                         1, 401, None),
   ({ 'Cert-UID': 'fake' },       1, 403, None),
   ({ 'Cert-UID': 'subscriber' }, 1, 403, None),
-  ({ 'Cert-UID': 'admin' },      1, 200, { '87462a7e-0474-4dfe-b31c-d0596670e0d3': { '': '' } }),
-  ({ 'Cert-UID': 'provider' },   1, 200, { '87462a7e-0474-4dfe-b31c-d0596670e0d3': { '': '' } }),
+  ({ 'Cert-UID': 'admin' },      1, 200, { '87462a7e-0474-4dfe-b31c-d0596670e0d3': { 'ESDT': 'MOD04' } }),
+  ({ 'Cert-UID': 'provider' },   1, 200, { '87462a7e-0474-4dfe-b31c-d0596670e0d3': { 'ESDT': 'MOD04' } }),
   ({ 'Cert-UID': 'admin' },      2, 200, { 'f561d3bd-b48b-4b24-bb1c-7eea0218dc67': { 'Collection': '6' }}),
   ({ 'Cert-UID': 'admin' },      3, 200, { '5123301a-9d02-4daa-bb4a-2f678c3053ff': { 'Collection': '5', 'ESDT': 'MOD04' }})
 ])

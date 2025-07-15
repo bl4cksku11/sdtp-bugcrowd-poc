@@ -38,12 +38,11 @@ def _clientPopulate(connection, fileexp):
     )
     execute_values(
       curs,
-      "INSERT INTO subscription (sid, uid, tag) VALUES %s",
+      "INSERT INTO subscription (sid, uid, tags) VALUES %s",
       [
-        ('87462a7e-0474-4dfe-b31c-d0596670e0d3', 1, ''),
-        ('f561d3bd-b48b-4b24-bb1c-7eea0218dc67', 2, 'Collection=6'),
-        ('5123301a-9d02-4daa-bb4a-2f678c3053ff', 3, 'ESDT=MOD04'),
-        ('5123301a-9d02-4daa-bb4a-2f678c3053ff', 3, 'Collection=5'),
+        ('87462a7e-0474-4dfe-b31c-d0596670e0d3', 1, ['ESDT=MOD04']),
+        ('f561d3bd-b48b-4b24-bb1c-7eea0218dc67', 2, ['Collection=6']),
+        ('5123301a-9d02-4daa-bb4a-2f678c3053ff', 3, ['ESDT=MOD04', 'Collection=5']),
       ]
     )
     execute_values(

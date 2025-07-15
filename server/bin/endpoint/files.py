@@ -188,38 +188,22 @@ def storeFile():
           fid = curs.fetchone()[0]
           for k,v in fileTags.items():
             curs.execute("INSERT INTO filetags (fid, tag) VALUES %s", [(fid, k + '=' + v)])
-          # Implement division operator similar to example at https://studytonight.com/dbms/division-operator.php
-          # This is similar to the above division operator but simpler
-          # First list all tags in this file as a single column table
-          # Next select all subscription IDs which have tags not listed in the above table
-          # Next select all subscription IDs not in the above list of subscriptions
-          # Finally insert the fileID for this file with the uid from the above subscriptions into subfiles table
-
-          # For each tag in file create 'select %s as tag' and then join them togehter with 'union all'
-          # End result is 'select %s as tag  union all select %s as tag ...' for each tag + 1
-          # tagLimit = [ 'SELECT %s AS tag' ]
+          
           queryParams = [ k + '=' + v for k,v in fileTags.items() ]
-          queryParams.insert(0, '')
-          queryParams.insert(0, fid)
-          tagLimit = [ 'SELECT %s AS tag' ] * ( len(queryParams)-1)
+#          queryParams.insert(0, '')
           query = """
               INSERT INTO subfiles
-                SELECT uid, %s as fid FROM subscription WHERE sid NOT IN (
-                  SELECT sid FROM subscription WHERE tag NOT IN (
-                    {}
-                  )
-                )
-              ON CONFLICT DO NOTHING
-          """.format(' UNION ALL '.join(tagLimit))
-          #for k,v in queryParams:
-          #  tagLimit.append('SELECT %s AS tag')
+                SELECT distinct(uid), %(fid)s as fid
+                FROM subscription
+                WHERE tags <@ %(tags)s::VARCHAR[];
+          """
           current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
-          current_app.logger.debug('Query parameters are %s', ','.join(str(x) for x in queryParams))
+          current_app.logger.debug('Query parameters are %s, %s', fid, ','.join(str(x) for x in queryParams))
 
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles before', curs.fetchone()[0])
 
-          curs.execute(query, queryParams)
+          curs.execute(query, { 'fid': fid, 'tags': queryParams})
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
           current_app.logger.info('Inserted file %s with fid %s', file['name'], fid)
