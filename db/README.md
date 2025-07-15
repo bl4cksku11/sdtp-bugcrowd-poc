@@ -29,7 +29,7 @@ class account {
 
 class subscription {
     *sid blob
-    *tag varchar(128)
+    *tags varchar(128)[]
     uid bigint
 }
 

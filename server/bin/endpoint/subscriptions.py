@@ -15,7 +15,7 @@ def listSubscriptions(uid):
   try:
     with g.db:
       with g.db.cursor() as curs:
-        curs.execute("SELECT sid, tag FROM subscription WHERE uid = %(uid)s", { 'uid': uid })
+        curs.execute("SELECT sid, tag FROM subscription, UNNEST(tags) AS tag WHERE uid = %(uid)s", { 'uid': uid})
         subscriptions = {}
         while True:
           row = curs.fetchone()
@@ -59,11 +59,11 @@ def createSubscription(uid):
     with g.db:
       with g.db.cursor() as curs:
         sid = uuid.uuid4()
-        for tag in request.args.keys():
-          curs.execute(
-            "INSERT INTO subscription (uid, sid,tag) VALUES (%(uid)s, %(sid)s, %(tag)s)",
-            { 'uid': uid, 'sid': sid, 'tag': tag + '=' + request.args.get(tag) }
-          )
+        tags = [ k + '=' + v for k,v in request.args.items() ]
+        curs.execute(
+          "INSERT INTO subscription (uid, sid,tags) VALUES (%(uid)s, %(sid)s, %(tags)s)",
+          { 'uid': uid, 'sid': sid, 'tags': tags }
+        )
         return Response('', 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB Error: ', str(err).replace("\n","\\n"))
