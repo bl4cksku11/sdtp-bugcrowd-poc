@@ -1,7 +1,7 @@
 from flask             import Response
 from flask             import g
 from flask             import current_app
-from prometheus_client import generate_latest, REGISTRY, Gauge
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST, REGISTRY, Gauge
 from contextlib        import suppress
 
 #
@@ -34,5 +34,7 @@ def getMetrics():
           userPending.labels(username=user[1], alias=user[2]).set(user[0])
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error while generating metrics: %s', str(err).replace("\n","\\n"))
-    resp = Response('', status = 404)
-  return generate_latest()
+    return Response('', status = 404)
+  resp = Response(generate_latest())
+  resp.headers['Content-type'] = CONTENT_TYPE_LATEST
+  return resp
