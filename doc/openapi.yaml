@@ -508,6 +508,12 @@ paths:
           schema:
             type: string
           description: An optional alias for the account
+        - in: query
+          name: expiration
+          schema:
+            type: integer
+            example: 3600
+          description: Number of seconds a file should remain in this account's queue
       tags:
         - Admin
       responses:

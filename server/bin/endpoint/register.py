@@ -88,20 +88,25 @@ def movePendingAccount(uid):
   alias = request.args.get('alias')
   if not validateAlias(alias):
     current_app.logger.info('Invalid alias: %s', alias)
-    return Responce('', status = 403)
+    return Response('', status = 403)
+  expiration = request.args.get('expiration', current_app.config['SDTP']['expiration'] )
+  if not isinstance(expiration, int):
+    current_app.logger.info('expiration must be an integer')
+    return Response('', status = 400)
   try:
     with g.db:
       with g.db.cursor() as curs:
         current_app.logger.debug('Creating account')
         curs.execute(
           """
-          INSERT INTO account (username, role, alias) VALUES (
+          INSERT INTO account (username, role, alias, expiration) VALUES (
             (SELECT username FROM pending_accounts WHERE uid = %(uid)s),
             %(role)s,
-            %(alias)s
+            %(alias)s,
+            %(expiration)s
           )
           """,
-          { 'uid': uid, 'role': request.args.get('role'), 'alias': alias }
+          { 'uid': uid, 'role': request.args.get('role'), 'alias': alias, 'expiration': expiration }
         )
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)
