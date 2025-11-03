@@ -7,12 +7,12 @@ def _clientPopulate(connection, fileexp):
   with connection.cursor() as curs:
     execute_values(
       curs,
-      "INSERT INTO file (name, location, checksum, size, expires) VALUES %s",
+      "INSERT INTO file (name, location, checksum, size) VALUES %s",
       [
-        ('file1', 'nginx:/file1/location',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0, fileexp + ' 15:20:00'),
-        ('file2', 'apache:/file2/location', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0, fileexp + ' 15:20:01'),
-        ('file3', 'file:/etc/resolv.conf',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0, fileexp + ' 15:20:02'),
-        ('file4', 'http://www.google.com',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0, fileexp + ' 15:20:03')
+        ('file1', 'nginx:/file1/location',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0),
+        ('file2', 'apache:/file2/location', 'md5:d41d8cd98f00b204e9800998ecf8427e', 0),
+        ('file3', 'file:/etc/resolv.conf',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0),
+        ('file4', 'http://www.google.com',  'md5:d41d8cd98f00b204e9800998ecf8427e', 0)
       ]
     )
     execute_values(
@@ -47,15 +47,15 @@ def _clientPopulate(connection, fileexp):
     )
     execute_values(
       curs,
-      "INSERT INTO subfiles (uid, fid) VALUES %s",
+      "INSERT INTO subfiles (uid, fid, expires) VALUES %s",
       [
-        (1,1),
-        (1,2),
-        (2,2),
-        (3,1),
-        (3,2),
-        (3,3),
-        (3,4)
+        (1,1, fileexp + ' 15:20:00'),
+        (1,2, fileexp + ' 15:20:01'),
+        (2,2, fileexp + ' 15:20:01'),
+        (3,1, fileexp + ' 15:20:00'),
+        (3,2, fileexp + ' 15:20:01'),
+        (3,3, fileexp + ' 15:20:03'),
+        (3,4, fileexp + ' 15:20:04')
       ]
     )
     execute_values(
