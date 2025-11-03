@@ -199,7 +199,7 @@ def storeFile():
                 WHERE s.tags <@ %(tags)s::VARCHAR[];
           """
           current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
-          current_app.logger.debug('Query parameters are %s, %s', fid, ','.join(str(x) for x in queryParams))
+          current_app.logger.debug('Query parameters are %s, %s, %s', fid, file['expires'], ','.join(str(x) for x in queryParams))
 
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles before', curs.fetchone()[0])
