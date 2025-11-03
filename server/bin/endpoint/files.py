@@ -193,7 +193,7 @@ def storeFile():
           queryParams = [ k + '=' + v for k,v in fileTags.items() ]
           query = """
               INSERT INTO subfiles
-                SELECT distinct(uid), %(fid)s as fid, %(expires)s as expires
+                SELECT distinct(s.uid), %(fid)s as fid, %(expires)s as expires
                 FROM subscription s join account a
                 ON s.uid = a.uid
                 WHERE s.tags <@ %(tags)s::VARCHAR[];
