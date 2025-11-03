@@ -89,7 +89,7 @@ FROM file AS f
 WHERE
       sf.uid = (SELECT uid FROM account WHERE username = %s) 
   AND f.fid > %s
-  AND sf.expires < now()
+  AND sf.expires > now()
 ORDER BY f.fid ASC 
 LIMIT %s
 """
