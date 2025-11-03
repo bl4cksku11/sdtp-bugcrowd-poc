@@ -29,7 +29,7 @@ def cleanupDB(queryLimit):
             SELECT 1
             FROM subfiles s
             WHERE s.fid = f.fid
-            and s.expires < now()
+            and s.expires > now()
           )
           LIMIT %s FOR UPDATE SKIP LOCKED;
         """, (queryLimit,)
