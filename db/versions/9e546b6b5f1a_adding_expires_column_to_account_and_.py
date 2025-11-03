@@ -24,13 +24,13 @@ def upgrade():
   op.add_column('subfiles', sa.Column('expires', sa.DateTime(), nullable=True, index=True))
 
   # Update the subfiles table to store the expires field from the file table
-  op.execute('UPDATE subfiles s SET s.expires = f.expires FROM file f WHERE f.fid = s.fid')
+  op.execute('UPDATE subfiles AS s SET s.expires = f.expires FROM file AS f WHERE f.fid = s.fid')
 
   op.alter_column('file', 'expires', existing_type=sa.DateTime(), nullable=True)
 
 def downgrade():
   # Update the file table to store the max expires field from the subfiles table
-  op.execute('UPDATE file f SET expires = s.max_expires FROM' \
+  op.execute('UPDATE file AS f SET expires = s.max_expires FROM' \
              '(SELECT fid, MAX(expires) as max_expires FROM subfiles GROUP BY fid) AS s ' \
              'WHERE f.fid = s.fid')
   op.alter_column('file', 'expires', existing_type=sa.DateTime(), nullable=False, index=True)
