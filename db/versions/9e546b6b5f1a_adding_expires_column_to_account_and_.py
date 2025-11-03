@@ -24,7 +24,7 @@ def upgrade():
   op.add_column('subfiles', sa.Column('expires', sa.DateTime(), nullable=True, index=True))
 
   # Update the subfiles table to store the expires field from the file table
-  op.execute('UPDATE subfiles AS s SET s.expires = f.expires FROM file AS f WHERE f.fid = s.fid')
+  op.execute('UPDATE subfiles SET subfiles.expires = f.expires FROM file AS f WHERE f.fid = subfiles.fid')
 
   op.alter_column('file', 'expires', existing_type=sa.DateTime(), nullable=True)
 
