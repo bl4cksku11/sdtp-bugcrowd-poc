@@ -156,7 +156,7 @@ def storeFile():
           'location': str,
           'checksum': str,
           'size':     lambda n: n >= 0,
-          Optional('expires', default = datetime.fromtimestamp(current_app.config['SDTP']['expiration'] + int(time.time()))): Or(
+          Optional('expires', default = None): Or(
             And(int, Use(lambda n: datetime.fromtimestamp(n))),
             And(str, Use(lambda n: datetime.fromisoformat(n)))
           ),
@@ -190,21 +190,36 @@ def storeFile():
           for k,v in fileTags.items():
             curs.execute("INSERT INTO filetags (fid, tag) VALUES %s", [(fid, k + '=' + v)])
           
-          queryParams = [ k + '=' + v for k,v in fileTags.items() ]
-          query = """
-              INSERT INTO subfiles
-                SELECT distinct(s.uid), %(fid)s as fid, %(expires)s as expires
-                FROM subscription s join account a
-                ON s.uid = a.uid
-                WHERE s.tags <@ %(tags)s::VARCHAR[];
-          """
-          current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
-          current_app.logger.debug('Query parameters are %s, %s, %s', fid, file['expires'], ','.join(str(x) for x in queryParams))
-
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles before', curs.fetchone()[0])
 
-          curs.execute(query, { 'fid': fid, 'tags': queryParams, 'expires': file['expires']})
+          
+          queryParams = [ k + '=' + v for k,v in fileTags.items() ]
+          # We use the formula MIN(Per file expires, config expiration + NOW(), account expiration + NOW())
+          # as the expires field in the subfiles table
+          if file['expires'] is None:
+            query = """
+                INSERT INTO subfiles
+                  SELECT distinct(s.uid), %(fid)s as fid, LEAST(%(expires)s, a.expiration) * INTERVAL '1 second' + CURRENT_TIMESTAMP as expires
+                  FROM subscription s join account a
+                  ON s.uid = a.uid
+                  WHERE s.tags <@ %(tags)s::VARCHAR[];
+            """
+            current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
+            current_app.logger.debug('Query parameters are %s, %s, %s', fid, current_app.config['SDTP']['expiration'], ','.join(str(x) for x in queryParams))
+            curs.execute(query, { 'fid': fid, 'tags': queryParams, 'expires': current_app.config['SDTP']['expiration']})
+          else:
+            query = """
+                INSERT INTO subfiles
+                  SELECT distinct(s.uid), %(fid)s as fid, %(expires)s as expires
+                  FROM subscription s join account a
+                  ON s.uid = a.uid
+                  WHERE s.tags <@ %(tags)s::VARCHAR[];
+            """
+            current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
+            current_app.logger.debug('Query parameters are %s, %s, %s', fid, file['expires'], ','.join(str(x) for x in queryParams))
+            curs.execute(query, { 'fid': fid, 'tags': queryParams, 'expires': file['expires']})
+
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
           current_app.logger.info('Inserted file %s with fid %s', file['name'], fid)
