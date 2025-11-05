@@ -46,7 +46,7 @@ def cleanupDB(queryLimit):
       fileList1 = cursor.fetchall()
       cursor.execute(
         """
-          SELECT file.fid, name, 0 AS expires, callback, '' as pending
+          SELECT file.fid, name, 0::INTEGER AS expires, callback, '' as pending
           FROM file WHERE NOT EXISTS (SELECT 1 FROM subfiles WHERE file.fid = subfiles.fid)
           LIMIT %s FOR UPDATE SKIP LOCKED
         """, (queryLimit,)
