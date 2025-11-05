@@ -25,12 +25,11 @@ def cleanupDB(queryLimit):
         """
           SELECT fid
           FROM file f
-          WHERE NOT EXISTS (
+          WHERE EXISTS (
             SELECT 1
             FROM subfiles s
             WHERE s.fid = f.fid
-            and s.expires > now()
-          )
+            HAVING COUNT(*) > 0 AND COUNT(*) FILTER (WHERE s.expires > NOW()) = 0
           LIMIT %s FOR UPDATE SKIP LOCKED;
         """, (queryLimit,)
       )

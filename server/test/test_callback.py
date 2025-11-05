@@ -57,7 +57,7 @@ def test_put_file(pastclient):
     {
       'callback': 'http://foo/',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  datetime.datetime(1970, 7, 2, 15, 20, 1),
+      'expires':  0,
       'extra':    '"some data"',
       'fid':      6,
       'location': 'http://google.com',
@@ -69,7 +69,7 @@ def test_put_file(pastclient):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  datetime.datetime(1970, 7, 2, 15, 20, 1),
+      'expires':  0,
       'callback': 'http://localhost/badReturn',
       'extra':    '"some data"',
       'fid':      7
