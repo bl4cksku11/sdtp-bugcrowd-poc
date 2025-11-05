@@ -30,7 +30,7 @@ def cleanupDB(queryLimit):
             FROM subfiles s
             WHERE s.fid = f.fid
             HAVING COUNT(*) > 0 AND COUNT(*) FILTER (WHERE s.expires > NOW()) = 0
-          LIMIT %s FOR UPDATE SKIP LOCKED;
+          LIMIT %s FOR UPDATE SKIP LOCKED
         """, (queryLimit,)
       )
       fileIds = list(v['fid'] for v in cursor.fetchall())
