@@ -123,7 +123,7 @@ def test_put_file_nosubs(pastclient):
     {
       'callback': 'http://foo/',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
-      'expires':  datetime.datetime(1970, 7, 2, 15, 20, 1),
+      'expires':  None,
       'extra':    '"some data"',
       'fid':      6,
       'location': 'http://google.com',
@@ -135,7 +135,7 @@ def test_put_file_nosubs(pastclient):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  datetime.datetime(1970, 7, 2, 15, 20, 1),
+      'expires':  None,
       'callback': 'http://localhost/badReturn',
       'extra':    '"some data"',
       'fid':      7
@@ -145,7 +145,7 @@ def test_put_file_nosubs(pastclient):
       'location': 'http://google.com',
       'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
       'size':     0,
-      'expires':  datetime.datetime.fromtimestamp(ts),
+      'expires':  None,
       'callback': 'http://localhost/',
       'extra':    '"some data"',
       'fid':      9
