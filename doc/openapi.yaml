@@ -122,6 +122,7 @@ components:
               - username
               - role
               - uid
+              - expiration
             properties:
               username:
                 type: string
@@ -132,6 +133,9 @@ components:
               uid:
                 type: integer
                 example: 13
+              expiration:
+                type: integer
+                example: 999
     accountSubscriptions:
       type: object
       additionalProperties:

@@ -28,12 +28,12 @@ def _clientPopulate(connection, fileexp):
     )
     execute_values(
       curs,
-      "INSERT INTO account (username, role) VALUES %s",
+      "INSERT INTO account (username, role, expiration) VALUES %s",
       [
-        ('admin', 'admin'),
-        ('provider', 'provider'),
-        ('subscriber', 'subscriber'),
-        ('metrics', 'metrics')
+        ('admin', 'admin', 3600),
+        ('provider', 'provider', 3600),
+        ('subscriber', 'subscriber', 3600),
+        ('metrics', 'metrics', 3600)
       ]
     )
     execute_values(
