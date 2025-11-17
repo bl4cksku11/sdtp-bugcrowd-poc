@@ -29,7 +29,7 @@ def registerAccount():
           )
         else:
           current_app.logger.info('No accounts exist. Assuming first account is admin')
-          curs.execute("INSERT INTO account (username, role, expiration) VALUES (%(username)s, 'admin', %(expiration)s)", { 'username': g.username, 'expiration':  current_app.config['SDTP']['registerExpiration']})
+          curs.execute("INSERT INTO account (username, role, expiration) VALUES (%(username)s, 'admin', %(expiration)s)", { 'username': g.username, 'expiration':  current_app.config['SDTP']['expiration']})
       resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error registering accounts: %s', str(err).replace("\n","\\n"))
