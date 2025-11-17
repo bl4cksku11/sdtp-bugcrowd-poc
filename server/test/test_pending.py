@@ -157,4 +157,4 @@ def test_firstRegistration(client):
   response = client.get('/sdtp/v1/accounts', headers = { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 7, 'alias': None }]
+  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 7, 'alias': None, 'expiration': 15638400 }]
