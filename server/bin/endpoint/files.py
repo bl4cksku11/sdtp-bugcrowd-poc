@@ -195,8 +195,9 @@ def storeFile():
 
           
           queryParams = [ k + '=' + v for k,v in fileTags.items() ]
-          # We use the formula MIN(Per file expires, config expiration + NOW(), account expiration + NOW())
-          # as the expires field in the subfiles table
+          # We use the formula MIN(config expiration, account expiration) + NOW() as the expires field in the subfiles table
+          # if the expires attribute isn't set for the file by the user.  If the default expiration is not set for an account
+          # and the user does not specify the expires attribute, the value of config expiration + NOW() will be used.
           if file['expires'] is None:
             query = """
                 INSERT INTO subfiles
