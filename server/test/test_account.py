@@ -3,7 +3,7 @@ import bin.startup
 from flask import json
 
 EXPECTED_USER_LIST = [
-  {'username': 'admin',       'uid': 1, 'role': 'admin',      'alias': None, 'expiration': 3600},
+  {'username': 'admin',       'uid': 1, 'role': 'admin',      'alias': None, 'expiration': None},
   {'username': 'provider',    'uid': 2, 'role': 'provider',   'alias': None, 'expiration': 3600},
   {'username': 'subscriber',  'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600},
   {'username': 'metrics',     'uid': 4, 'role': 'metrics',    'alias': None, 'expiration': 3600},
@@ -32,12 +32,12 @@ def test_listAccounts(client, header, respCode, expected):
   ({'Cert-UID': 'provider'},    1, 403, EXPECTED_USER_LIST),
   ({'Cert-UID': 'provider'},    2, 403, EXPECTED_USER_LIST),
   ({'Cert-UID': 'provider' },   3, 204, [
-    {'username': 'admin',     'uid': 1, 'role': 'admin',    'alias': None, 'expiration': 3600},
+    {'username': 'admin',     'uid': 1, 'role': 'admin',    'alias': None, 'expiration': None},
     {'username': 'provider',  'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600},
     {'username': 'metrics',   'uid': 4, 'role': 'metrics',  'alias': None, 'expiration': 3600},
   ]),
   ({'Cert-UID': 'admin' },      2, 204, [
-    {'username': 'admin',     'uid': 1, 'role': 'admin', 'alias': None, 'expiration': 3600},
+    {'username': 'admin',     'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None},
     {'username': 'metrics',   'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600},
   ]),
 ])
