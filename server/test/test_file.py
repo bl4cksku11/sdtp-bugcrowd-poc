@@ -464,8 +464,8 @@ def test_put_file_no_expires(client):
   # file to the admin queue and the account level expiration was used when adding the file to
   # to the subscriber queue. The /sdtp/v1/files endpoint returns the date only so we need to
   # query the database to validate that the expires timestamp is within an expected time range
+  connection = psycopg2.connect('service=sdtp')
   with connection.cursor() as curs:
-    connection = psycopg2.connect('service=sdtp')
     with connection:
       with connection.cursor() as curs:
         curs.execute('SELECT expires FROM subfiles where uid = 1 and fid = 10')
