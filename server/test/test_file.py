@@ -468,11 +468,11 @@ def test_put_file_no_expires(client):
   with connection.cursor() as curs:
     with connection:
       with connection.cursor() as curs:
-        curs.execute('SELECT expires FROM subfiles where uid = 1 and fid = 11')
+        curs.execute('SELECT EXTRACT(EPOCH FROM expires)::INTEGER FROM subfiles WHERE uid = 1 AND fid = 11')
         assert curs.rowcount == 1
         row = curs.fetchone()
         assert abs(ts1 - row[0]) < 100
-        curs.execute('SELECT expires FROM subfiles where uid = 3 and fid = 11')
+        curs.execute('SELECT EXTRACT(EPOCH FROM expires)::INTEGER FROM subfiles WHERE uid = 3 AND fid = 11')
         assert curs.rowcount == 1
         assert abs(ts2 - row[0]) < 100
 
