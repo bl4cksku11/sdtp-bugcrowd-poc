@@ -4,6 +4,7 @@ import io
 import gzip
 import bin.startup
 from flask import json
+import psycopg2
 
 @pytest.mark.parametrize('header, queryParams, respCode, respBody', [
   (None,                  None,      401, None),
@@ -438,6 +439,43 @@ def test_put_file(client, header, gz, reqData, respCode, respBody):
     assert response.status_code == 200
     jsdata = json.loads(response.data)
     assert jsdata == respBody
+
+def test_put_file_no_expires(client):
+  ts1 = int(time.time()) + 15638400 #the expected timestamp when using the global level expiration
+  ts2 = int(time.time()) + 3600 #the expected timestamp when using the account level expiration
+  response = client.put('/sdtp/v1/files', headers = { 'Cert-UID': 'provider'   },
+                        data = json.dumps({ 'files' : [
+                        {
+                          'name':     'file10',
+                          'location': 'http://google.com',
+                          'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
+                          'size':     0,
+                          'tags': {
+                            'Collection': '5',
+                            'ESDT': 'MOD04'
+                          },
+                          'extra': 'some data'
+                        },
+                      ]})
+                      )
+  assert response.status_code == 204
+
+  # Verify that the global configuration value was used when setting expires when adding the
+  # file to the admin queue and the account level expiration was used when adding the file to
+  # to the subscriber queue. The /sdtp/v1/files endpoint returns the date only so we need to
+  # query the database to validate that the expires timestamp is within an expected time range
+  with connection.cursor() as curs:
+    connection = psycopg2.connect('service=sdtp')
+    with connection:
+      with connection.cursor() as curs:
+        curs.execute('SELECT expires FROM subfiles where uid = 1 and fid = 10')
+        assert curs.rowcount == 1
+        row = curs.fetchone()
+        assert abs(ts1 - row[0]) < 100
+        curs.execute('SELECT expires FROM subfiles where uid = 3 and fid = 10')
+        assert curs.rowcount == 1
+        assert abs(ts2 - row[0]) < 100
+
 
 def test_put_file_gz_too_large(client):
     buf = io.BytesIO()
