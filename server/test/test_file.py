@@ -474,6 +474,7 @@ def test_put_file_no_expires(client):
         assert abs(ts1 - row[0]) < 100
         curs.execute('SELECT EXTRACT(EPOCH FROM expires)::INTEGER FROM subfiles WHERE uid = 3 AND fid = 11')
         assert curs.rowcount == 1
+        row = curs.fetchone()
         assert abs(ts2 - row[0]) < 100
 
 
