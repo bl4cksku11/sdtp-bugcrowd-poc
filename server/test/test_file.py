@@ -446,7 +446,7 @@ def test_put_file_no_expires(client):
   response = client.put('/sdtp/v1/files', headers = { 'Cert-UID': 'provider'   },
                         data = json.dumps({ 'files' : [
                         {
-                          'name':     'file10',
+                          'name':     'file11',
                           'location': 'http://google.com',
                           'checksum': 'md5:d41d8cd98f00b204e9800998ecf8427e',
                           'size':     0,
@@ -468,11 +468,11 @@ def test_put_file_no_expires(client):
   with connection.cursor() as curs:
     with connection:
       with connection.cursor() as curs:
-        curs.execute('SELECT expires FROM subfiles where uid = 1 and fid = 10')
+        curs.execute('SELECT expires FROM subfiles where uid = 1 and fid = 11')
         assert curs.rowcount == 1
         row = curs.fetchone()
         assert abs(ts1 - row[0]) < 100
-        curs.execute('SELECT expires FROM subfiles where uid = 3 and fid = 10')
+        curs.execute('SELECT expires FROM subfiles where uid = 3 and fid = 11')
         assert curs.rowcount == 1
         assert abs(ts2 - row[0]) < 100
 
