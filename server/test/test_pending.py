@@ -145,12 +145,24 @@ def test_movePending(client, header, uid, role, alias, respCode, pending, regist
   assert jsdata == registered
 
 def test_setAccountExpiration(client):
+  #Add a new user to the list of pending users
   response = client.put('/sdtp/v1/register', headers = { 'Cert-UID': 'user8'})
   assert response.status_code == 204
   response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
   assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
+
+  #Test setting an invalid expiration
+  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': '####' })
+  assert response.status_code == 400
+  #Verify that the account is still pending
+  response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
+
+  #Test setting a valid expiration
   response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': 7200 })
   assert response.status_code == 204
   response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
