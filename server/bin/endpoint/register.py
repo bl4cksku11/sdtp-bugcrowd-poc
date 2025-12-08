@@ -90,8 +90,8 @@ def movePendingAccount(uid):
     current_app.logger.info('Invalid alias: %s', alias)
     return Response('', status = 403)
   expiration = request.args.get('expiration', default=current_app.config['SDTP']['expiration'], type=int )
-  if not isinstance(expiration, int):
-    current_app.logger.info('expiration must be an integer')
+  if not expiration > 0:
+    current_app.logger.info('expiration must be a positive integer')
     return Response('', status = 400)
   try:
     with g.db:

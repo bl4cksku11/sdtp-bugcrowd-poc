@@ -154,7 +154,7 @@ def test_setAccountExpiration(client):
   assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
 
   #Test setting an invalid expiration
-  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': '####' })
+  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': -7200 })
   assert response.status_code == 400
   #Verify that the account is still pending
   response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
