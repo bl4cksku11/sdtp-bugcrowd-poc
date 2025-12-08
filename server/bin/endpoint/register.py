@@ -89,7 +89,10 @@ def movePendingAccount(uid):
   if not validateAlias(alias):
     current_app.logger.info('Invalid alias: %s', alias)
     return Response('', status = 403)
-  expiration = request.args.get('expiration', default=current_app.config['SDTP']['expiration'], type=int )
+  if 'expiration' in current_app.config['SDTP'] and not isinstance(current_app.config['SDTP']['expiration'], int) :
+    current_app.logger.info('expiration must be a positive integer')
+    return Response('', status = 400)
+  expiration = request.args.get('expiration', default=current_app.config['SDTP']['expiration'])
   if not expiration > 0:
     current_app.logger.info('expiration must be a positive integer')
     return Response('', status = 400)
