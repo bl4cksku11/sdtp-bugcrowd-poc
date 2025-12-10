@@ -35,4 +35,4 @@ def downgrade():
              'WHERE f.fid = s.fid')
   op.alter_column('file', 'expires', existing_type=sa.DateTime(), nullable=False, index=True)
   op.drop_column('account', 'expiration')
-  op.drop_column('subfiles', 'expiration')
+  op.drop_column('subfiles', 'expires')
