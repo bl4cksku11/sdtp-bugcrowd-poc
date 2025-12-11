@@ -29,7 +29,7 @@ def registerAccount():
           )
         else:
           current_app.logger.info('No accounts exist. Assuming first account is admin')
-          curs.execute("INSERT INTO account (username, role) VALUES (%(username)s, 'admin')", { 'username': g.username })
+          curs.execute("INSERT INTO account (username, role, expiration) VALUES (%(username)s, 'admin', %(expiration)s)", { 'username': g.username, 'expiration':  current_app.config['SDTP']['expiration']})
       resp = Response('', status = 204)
   except psycopg2.OperationalError as err: # pragma: no cover
     current_app.logger.error('DB error registering accounts: %s', str(err).replace("\n","\\n"))
@@ -88,20 +88,25 @@ def movePendingAccount(uid):
   alias = request.args.get('alias')
   if not validateAlias(alias):
     current_app.logger.info('Invalid alias: %s', alias)
-    return Responce('', status = 403)
+    return Response('', status = 403)
+  if 'expiration' in request.args and not request.args.get('expiration').isdigit():
+    current_app.logger.info('expiration must be a positive integer')
+    return Response('', status = 400)
+  expiration = int(request.args.get('expiration', default=current_app.config['SDTP']['expiration']))
   try:
     with g.db:
       with g.db.cursor() as curs:
         current_app.logger.debug('Creating account')
         curs.execute(
           """
-          INSERT INTO account (username, role, alias) VALUES (
+          INSERT INTO account (username, role, alias, expiration) VALUES (
             (SELECT username FROM pending_accounts WHERE uid = %(uid)s),
             %(role)s,
-            %(alias)s
+            %(alias)s,
+            %(expiration)s
           )
           """,
-          { 'uid': uid, 'role': request.args.get('role'), 'alias': alias }
+          { 'uid': uid, 'role': request.args.get('role'), 'alias': alias, 'expiration': expiration }
         )
         curs.execute("DELETE FROM pending_accounts WHERE uid = %(uid)s", { 'uid': uid })
     return Response('', status = 204)

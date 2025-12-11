@@ -82,13 +82,14 @@ def deleteFile(fileID, endFileID = None):
   return resp
 
 SELECT_FILES = """
-SELECT f.fid AS fileid, f.name AS name, f.checksum AS checksum, f.size AS size, TO_CHAR(f.expires, 'YYYY-MM-DD') AS expires, f.extra AS extra 
+SELECT f.fid AS fileid, f.name AS name, f.checksum AS checksum, f.size AS size, TO_CHAR(sf.expires, 'YYYY-MM-DD') AS expires, f.extra AS extra 
 FROM file AS f 
   INNER JOIN subfiles AS sf ON f.fid = sf.fid 
   {tags}
 WHERE
       sf.uid = (SELECT uid FROM account WHERE username = %s) 
   AND f.fid > %s
+  AND sf.expires > now()
 ORDER BY f.fid ASC 
 LIMIT %s
 """
@@ -155,7 +156,7 @@ def storeFile():
           'location': str,
           'checksum': str,
           'size':     lambda n: n >= 0,
-          Optional('expires', default = datetime.fromtimestamp(current_app.config['SDTP']['expiration'] + int(time.time()))): Or(
+          Optional('expires', default = None): Or(
             And(int, Use(lambda n: datetime.fromtimestamp(n))),
             And(str, Use(lambda n: datetime.fromisoformat(n)))
           ),
@@ -180,8 +181,8 @@ def storeFile():
             file['extra'] = json.dumps(file['extra'])
           curs.execute(
             """
-              INSERT INTO file (name, location, checksum, size, expires, extra, callback) 
-              VALUES (%(name)s, %(location)s, %(checksum)s, %(size)s, %(expires)s, %(extra)s, %(callback)s) RETURNING fid
+              INSERT INTO file (name, location, checksum, size, extra, callback) 
+              VALUES (%(name)s, %(location)s, %(checksum)s, %(size)s, %(extra)s, %(callback)s) RETURNING fid
             """,
             file
           )
@@ -189,21 +190,37 @@ def storeFile():
           for k,v in fileTags.items():
             curs.execute("INSERT INTO filetags (fid, tag) VALUES %s", [(fid, k + '=' + v)])
           
-          queryParams = [ k + '=' + v for k,v in fileTags.items() ]
-#          queryParams.insert(0, '')
-          query = """
-              INSERT INTO subfiles
-                SELECT distinct(uid), %(fid)s as fid
-                FROM subscription
-                WHERE tags <@ %(tags)s::VARCHAR[];
-          """
-          current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
-          current_app.logger.debug('Query parameters are %s, %s', fid, ','.join(str(x) for x in queryParams))
-
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles before', curs.fetchone()[0])
 
-          curs.execute(query, { 'fid': fid, 'tags': queryParams})
+          
+          queryParams = [ k + '=' + v for k,v in fileTags.items() ]
+          # We use the formula MIN(config expiration, account expiration) + NOW() as the expires field in the subfiles table
+          # if the expires attribute isn't set for the file by the user.  If the default expiration is not set for an account
+          # and the user does not specify the expires attribute, the value of config expiration + NOW() will be used.
+          if file['expires'] is None:
+            query = """
+                INSERT INTO subfiles
+                  SELECT distinct(s.uid), %(fid)s as fid, LEAST(%(expires)s, a.expiration) * INTERVAL '1 second' + CURRENT_TIMESTAMP as expires
+                  FROM subscription s join account a
+                  ON s.uid = a.uid
+                  WHERE s.tags <@ %(tags)s::VARCHAR[];
+            """
+            current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
+            current_app.logger.debug('Query parameters are %s, %s, %s', fid, current_app.config['SDTP']['expiration'], ','.join(str(x) for x in queryParams))
+            curs.execute(query, { 'fid': fid, 'tags': queryParams, 'expires': current_app.config['SDTP']['expiration']})
+          else:
+            query = """
+                INSERT INTO subfiles
+                  SELECT distinct(s.uid), %(fid)s as fid, %(expires)s as expires
+                  FROM subscription s join account a
+                  ON s.uid = a.uid
+                  WHERE s.tags <@ %(tags)s::VARCHAR[];
+            """
+            current_app.logger.debug('Query is %s', query.replace("\n","\\n"))
+            current_app.logger.debug('Query parameters are %s, %s, %s', fid, file['expires'], ','.join(str(x) for x in queryParams))
+            curs.execute(query, { 'fid': fid, 'tags': queryParams, 'expires': file['expires']})
+
           curs.execute('SELECT count(*) FROM subfiles WHERE uid=1')
           current_app.logger.debug('Admin has %s subfiles after', curs.fetchone()[0])
           current_app.logger.info('Inserted file %s with fid %s', file['name'], fid)

@@ -24,15 +24,20 @@ def cleanupDB(queryLimit):
       cursor.execute(
         """
           SELECT fid
-          FROM file
-          WHERE expires < NOW()
+          FROM file f
+          WHERE EXISTS (
+            SELECT 1
+            FROM subfiles s
+            WHERE s.fid = f.fid
+            HAVING COUNT(*) > 0 AND COUNT(*) FILTER (WHERE s.expires > NOW()) = 0
+          )
           LIMIT %s FOR UPDATE SKIP LOCKED
         """, (queryLimit,)
       )
       fileIds = list(v['fid'] for v in cursor.fetchall())
       cursor.execute(
         """
-          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
+          SELECT file.fid, name, EXTRACT(EPOCH FROM MAX(subfiles.expires))::INTEGER AS expires, callback, COALESCE(STRING_AGG(uid::text, ' '), '') as pending
           FROM file LEFT JOIN subfiles ON file.fid = subfiles.fid
           WHERE file.fid = ANY (%s)
           GROUP BY file.fid
@@ -41,7 +46,7 @@ def cleanupDB(queryLimit):
       fileList1 = cursor.fetchall()
       cursor.execute(
         """
-          SELECT file.fid, name, EXTRACT(EPOCH FROM expires)::INTEGER AS expires, callback, '' as pending
+          SELECT file.fid, name, 0::INTEGER AS expires, callback, '' as pending
           FROM file WHERE NOT EXISTS (SELECT 1 FROM subfiles WHERE file.fid = subfiles.fid)
           LIMIT %s FOR UPDATE SKIP LOCKED
         """, (queryLimit,)

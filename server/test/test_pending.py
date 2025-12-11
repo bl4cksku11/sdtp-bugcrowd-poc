@@ -81,54 +81,54 @@ def test_deletePending(client, header, uid, respCode, respBody):
   (
     None, 3, 'subscriber', None, 401,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'fake' }, 3, 'subscriber', None, 403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'subscriber' }, 3, 'subscriber', None, 403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'provider', None,   403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'admin', None,      403,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'foo', None,        400,
     [{ 'uid': 3, 'username': 'user3'}, { 'uid': 7, 'username': 'user7' }],
-    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None }]
+    [{ 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },{ 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },{ 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },{ 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 }]
   ),
   (
     { 'Cert-UID': 'provider' },   3, 'subscriber', 'alias_for_user3',        204,
     [{ 'uid': 7, 'username': 'user7' }],
     [
-      { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },
-      { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },
-      { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },
-      { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None },
-      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3' }
+      { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },
+      { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },
+      { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },
+      { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3', 'expiration': 15638400 }
     ]
   ),
   (
     { 'Cert-UID': 'admin' },   7, 'admin', None,        204,
     [],
     [
-      { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None },
-      { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None },
-      { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None },
-      { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None },
-      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3' },
-      { 'username': 'user7', 'uid': 6, 'role': 'admin', 'alias': None }
+      { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },
+      { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },
+      { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },
+      { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3', 'expiration': 15638400 },
+      { 'username': 'user7', 'uid': 6, 'role': 'admin', 'alias': None, 'expiration': 15638400 }
     ]
   )
 ])
@@ -144,8 +144,56 @@ def test_movePending(client, header, uid, role, alias, respCode, pending, regist
   jsdata = json.loads(response.data)
   assert jsdata == registered
 
+def test_setAccountExpiration(client):
+  #Add a new user to the list of pending users
+  response = client.put('/sdtp/v1/register', headers = { 'Cert-UID': 'user8'})
+  assert response.status_code == 204
+  response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
+
+  #Test passing a string for expiration
+  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': '####' })
+  assert response.status_code == 400
+  #Verify that the account is still pending
+  response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
+
+  #Test setting a negative expiration
+  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': -7200 })
+  assert response.status_code == 400
+  #Verify that the account is still pending
+  response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata == [{ 'uid': 8, 'username': 'user8' }]
+
+  #Test setting a valid expiration
+  response = client.patch('/sdtp/v1/register/8', headers = { 'Cert-UID': 'admin' }, query_string = {'role': 'subscriber', 'alias': None, 'expiration': 7200 })
+  assert response.status_code == 204
+  response = client.get('/sdtp/v1/register', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata == []
+  response = client.get('/sdtp/v1/accounts', headers = { 'Cert-UID': 'admin' })
+  assert response.status_code == 200
+  jsdata = json.loads(response.data)
+  assert jsdata ==     [
+      { 'username': 'admin', 'uid': 1, 'role': 'admin', 'alias': None, 'expiration': None },
+      { 'username': 'provider', 'uid': 2, 'role': 'provider', 'alias': None, 'expiration': 3600 },
+      { 'username': 'subscriber', 'uid': 3, 'role': 'subscriber', 'alias': None, 'expiration': 3600 },
+      { 'username': 'metrics', 'uid': 4, 'role': 'metrics', 'alias': None, 'expiration': 3600 },
+      { 'username': 'user3', 'uid': 5, 'role': 'subscriber', 'alias': 'alias_for_user3', 'expiration': 15638400 },
+      { 'username': 'user7', 'uid': 6, 'role': 'admin', 'alias': None, 'expiration': 15638400 },
+      { 'username': 'user8', 'uid': 7, 'role': 'subscriber', 'alias': None, 'expiration': 7200 },
+    ]
+
 def test_firstRegistration(client):
   # Delete all accounts
+  assert client.delete('/sdtp/v1/accounts/7', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/6', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/5', headers = { 'Cert-UID': 'admin' }).status_code == 204
   assert client.delete('/sdtp/v1/accounts/4', headers = { 'Cert-UID': 'admin' }).status_code == 204
@@ -157,4 +205,4 @@ def test_firstRegistration(client):
   response = client.get('/sdtp/v1/accounts', headers = { 'Cert-UID': 'admin' })
   assert response.status_code == 200
   jsdata = json.loads(response.data)
-  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 7, 'alias': None }]
+  assert jsdata == [{ 'username': 'admin', 'role': 'admin', 'uid': 8, 'alias': None, 'expiration': 15638400 }]
