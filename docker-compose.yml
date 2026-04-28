@@ -1,0 +1,42 @@
+# SDTP — reproducer deployment for vulnerability PoC
+#
+# Services:
+#   postgres  — database backing SDTP (sdtpdb)
+#   sdtp      — Science Data Transfer Protocol server (host port 18080 → container 8080)
+#
+# Usage (from the repo root, after `git clone`):
+#   docker compose up --build
+#   docker compose down -v     ← wipes the postgres volume
+#
+# SDTP will be reachable at http://localhost:18080
+
+services:
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./poc/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  sdtp:
+    build:
+      context: .
+      dockerfile: poc/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "18080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
